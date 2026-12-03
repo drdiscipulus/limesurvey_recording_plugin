@@ -1,0 +1,71 @@
+name: limesurvey-7-compatibility
+
+# Localhost development stack: the plugin is mounted from source, so
+# changes are live after `php application/commands/console.php flushassets`.
+# The project name is kept so existing local volumes stay in use.
+services:
+  limesurvey7-db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: ls7-local-root
+      MARIADB_DATABASE: limesurvey7
+      MARIADB_USER: limesurvey7
+      MARIADB_PASSWORD: ls7-local-db
+    volumes:
+      - ls7-db:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  limesurvey7:
+    image: martialblog/limesurvey:7.12.1-261125-apache
+    depends_on:
+      limesurvey7-db:
+        condition: service_healthy
+    environment:
+      DB_TYPE: mysql
+      DB_HOST: limesurvey7-db
+      DB_NAME: limesurvey7
+      DB_USERNAME: limesurvey7
+      DB_PASSWORD: ls7-local-db
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: ls7-local-admin
+      ADMIN_NAME: Local Compatibility Test
+      ADMIN_EMAIL: admin@example.test
+      PUBLIC_URL: http://localhost:8087
+      LISTEN_PORT: 8080
+      DEBUG: 1
+      MEDIA_RECORDING_DEFAULT_UPLOAD_ENDPOINT: http://localhost:8088/api/v1/recordings
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: local-ls7-only-synthetic-signing-secret-2026
+      MEDIA_RECORDING_SERVICE_INTERNAL_URL: http://upload-service
+      MEDIA_RECORDING_MAX_DURATION_SECONDS: 300
+    ports:
+      - "127.0.0.1:8087:8080"
+    volumes:
+      - ls7-upload:/var/www/html/upload
+      - ls7-config:/var/www/html/application/config
+      - ../../plugin/MediaRecordingQuestion:/var/www/html/upload/plugins/MediaRecordingQuestion:ro
+      - ../..:/workspace:ro
+
+  upload-service:
+    build: ../../upload-service/php
+    environment:
+      MEDIA_RECORDING_STORAGE_ROOT: /recordings
+      MEDIA_RECORDING_STATE_ROOT: /recording-state
+      MEDIA_RECORDING_ALLOWED_ORIGINS: http://localhost:8087
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: local-ls7-only-synthetic-signing-secret-2026
+      MEDIA_RECORDING_RETENTION_DAYS: 7
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ls7-recordings:/recordings
+      - ls7-recording-state:/recording-state
+
+volumes:
+  ls7-db:
+  ls7-upload:
+  ls7-config:
+  ls7-recordings:
+  ls7-recording-state:

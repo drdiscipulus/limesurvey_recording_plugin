@@ -1,0 +1,18 @@
+# Deletes recordings that no submitted response refers to (participants who
+# left the survey) after MEDIA_RECORDING_ORPHAN_HOURS. Runs LimeSurvey's
+# console as the web server user, because it needs LimeSurvey's database.
+# Install with media-recording-orphans.timer, like the cleanup unit.
+# List first without deleting: run the ExecStart line without --apply.
+
+[Unit]
+Description=MediaRecordingQuestion: delete recordings without a submitted response
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+# The plugin's configuration, the same values as in LimeSurvey's web server.
+EnvironmentFile=/etc/media-recording/limesurvey-plugin.env
+Environment=YII_CONSOLE_COMMANDS=/var/www/limesurvey/upload/plugins/MediaRecordingQuestion/commands
+WorkingDirectory=/var/www/limesurvey
+ExecStart=/usr/bin/php application/commands/console.php mediarecording orphans --apply

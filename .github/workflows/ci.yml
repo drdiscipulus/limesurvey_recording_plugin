@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # Pinned: Playwright 1.59 cannot install Chromium on Ubuntu 26.04, which
+    # ubuntu-latest became. Move on together with a Playwright update.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check JavaScript, documentation, and versions
+        run: |
+          npm run check:js
+          npm run lint:js
+          npm run check:docs
+          npm run check:version
+          npm run check:translations
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        run: npm run test:browser
+
+      - name: Build upload service
+        run: docker build --tag media-recording-upload:test upload-service/php
+
+      - name: Lint and test PHP
+        run: |
+          docker run --rm media-recording-upload:test sh -lc 'find . -name "*.php" -type f -print0 | xargs -0 -n1 php -l'
+          docker run --rm -v "$PWD/upload-service/php:/workspace:ro" -w /workspace media-recording-upload:test php tests/run.php
+          docker run --rm -v "$PWD:/workspace:ro" -w /workspace media-recording-upload:test php scripts/check-php.php
+          docker run --rm -v "$PWD:/workspace:ro" -w /workspace media-recording-upload:test php tests/php/run.php
+          # The plugin runs on LimeSurvey's PHP: check the oldest supported version too.
+          docker run --rm -v "$PWD:/workspace:ro" -w /workspace php:8.2-cli php tests/php/run.php
+
+      - name: Check PHP code style
+        run: docker run --rm -v "$PWD:/code:ro" -w /code ghcr.io/php-cs-fixer/php-cs-fixer:3-php8.4 check --using-cache=no --show-progress=none
+
+      - name: Run upload-service HTTP integration tests
+        env:
+          MRQ_API_URL: http://127.0.0.1:18081
+          MRQ_TEST_ALLOWED_ORIGIN: http://survey.test
+          MRQ_TEST_SIGNING_SECRET: integration-test-secret-0123456789abcdef
+        run: |
+          docker run --detach --name media-recording-upload-integration \
+            --publish 127.0.0.1:18081:80 \
+            --env MEDIA_RECORDING_UPLOAD_SIGNING_SECRET="$MRQ_TEST_SIGNING_SECRET" \
+            --env MEDIA_RECORDING_ALLOWED_ORIGINS="$MRQ_TEST_ALLOWED_ORIGIN" \
+            --env MEDIA_RECORDING_STORAGE_ROOT=/recordings \
+            --env MEDIA_RECORDING_STATE_ROOT=/recording-state \
+            --env MEDIA_RECORDING_MIN_FREE_BYTES=0 \
+            --env MEDIA_RECORDING_RETENTION_DAYS=30 \
+            media-recording-upload:test
+          trap 'docker logs media-recording-upload-integration; docker rm --force media-recording-upload-integration' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent "$MRQ_API_URL/health" >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Upload service did not become ready."
+              exit 1
+            fi
+            sleep 1
+          done
+          npm run test:api
+
+      - name: Validate Docker Compose examples
+        run: |
+          docker compose --env-file dev/demo/.env.example -f dev/demo/docker-compose.yml config --quiet
+          docker compose -f dev/plugin-dev/docker-compose.yml config --quiet
+          docker compose -f dev/recordings-demo/docker-compose.yml config --quiet
+          docker compose --env-file deploy/ubuntu-traefik-limesurvey/limesurvey-stack.env.example -f deploy/ubuntu-traefik-limesurvey/docker-compose.media-recording.yaml config --quiet
+          docker compose --env-file deploy/ubuntu-traefik-limesurvey/limesurvey-stack.env.example -f deploy/ubuntu-traefik-limesurvey/docker-compose.limesurvey-with-media-recording.yaml config --quiet
+          # The override for an existing stack, applied to the full example as a stand-in.
+          docker compose --env-file deploy/ubuntu-traefik-limesurvey/limesurvey-stack.env.example -f deploy/ubuntu-traefik-limesurvey/docker-compose.limesurvey-with-media-recording.yaml -f deploy/ubuntu-traefik-limesurvey/docker-compose.media-recording-limesurvey.yaml config --quiet
+
+      - name: Validate OpenAPI contract
+        run: >-
+          docker run --rm
+          -v "$PWD/upload-service:/local:ro"
+          openapitools/openapi-generator-cli:v7.14.0
+          validate -i /local/openapi.yaml
+
+      - name: Build and validate release artifacts
+        shell: pwsh
+        run: ./scripts/package-release.ps1
+
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: media-recording-release-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Verify tag matches VERSION
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(tr -d '\r\n' < VERSION)"
+
+      # Publish exactly the archives the verify job built and checked.
+      - name: Download verified artifacts
+        uses: actions/download-artifact@v5
+        with:
+          name: media-recording-release-${{ github.sha }}
+          path: dist/
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes

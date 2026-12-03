@@ -1,0 +1,145 @@
+# Testing
+
+Install Node.js 22, PowerShell 7 and Docker with Compose. PHP is not needed on
+the host; PHP tests run in containers.
+
+```powershell
+npm ci
+npx playwright install chromium
+```
+
+## Quick Checks
+
+```powershell
+pwsh ./scripts/test.ps1
+```
+
+This runs, without a LimeSurvey instance:
+
+- PHP syntax of all sources (`scripts/check-php.php`);
+- PHP code style, PSR-12 with `array()` (PHP-CS-Fixer in its official
+  container, configured in `.php-cs-fixer.dist.php`; the command to apply it
+  is in that file);
+- JavaScript syntax, ESLint (`eslint.config.js`, correctness rules only),
+  Markdown links, version consistency and translations
+  (`npm run check:js`, `lint:js`, `check:docs`, `check:version`,
+  `check:translations`);
+- the Playwright browser suite (`tests/browser/`), which drives the real
+  controller with a fake `MediaRecorder` and a mocked upload endpoint;
+- plugin unit tests (`tests/php/run.php`); and
+- upload-service tests (`upload-service/php/tests/run.php`).
+
+Pass `-DockerContext <name>` if Docker's current context is not the right one.
+
+The browser suite is organised by topic (binding, recording, recovery,
+replace/delete, sound, navigation, technical check, upload errors).
+`tests/browser/support/recorder-fixture.js` loads the plugin scripts in the
+order listed in `AssetRegistry::FRONTEND_SCRIPTS`, so a new script file only
+needs to be registered there.
+
+## Integration Tests
+
+```powershell
+pwsh ./scripts/test-integration.ps1
+pwsh ./scripts/test-integration.ps1 -Fresh -UsePackages
+```
+
+The runner starts a disposable stack (`mrq-quality-ls7`) with MariaDB, the
+LimeSurvey image the production example pins (`7.12.1-261125-apache`) and the upload service, installs the
+plugin, seeds a fixture survey and walks it in a browser: response subject,
+audio and video upload, signed references, previous/next/reload persistence
+and the metadata audit. It then creates the users `researcher` (responses read
+on the fixture survey) and `outsider` (no permission) and checks the
+Recordings page (`tests/integration/recordings-page.cjs`): entry points,
+response IDs, deletion dates, single and ZIP downloads (verified with
+LimeSurvey's own ZipArchive), 403 for the outsider, no delete for the reader,
+deletion by the administrator and no admin grant in pages or logs. Then it
+creates recording questions in the new and in the classic editor, checks the
+disk pause and the orphan cleanup, and re-recorded answers.
+
+- Ports: 8187 (survey) and 8188 (upload); `-Port` chooses the survey port,
+  upload uses the next one.
+- `-Fresh` resets only the quality project after checking its name and
+  volumes. Other stacks are never touched.
+- `-UsePackages` builds the release ZIPs and mounts their extracted contents
+  instead of the source tree, which proves the packages are complete.
+- The generated Compose file, `LS7-runtime.json` and further evidence are
+  written to `test-results/`.
+- Stop a stack with
+  `docker compose -f test-results/mrq-quality-ls7.compose.json stop`.
+
+The LimeSurvey image tag is set at the top of the runner (`$limesurveyImage`).
+The runner uses the same exact image tag as the production example, so the
+tests show what is deployed; `test-results/LS7-runtime.json` records the
+tested version. To check a newer LimeSurvey release, change the tag as
+described in [MAINTAINING.md](../../MAINTAINING.md#after-a-limesurvey-update).
+
+Files in `tests/integration/`:
+
+| File | Purpose |
+| --- | --- |
+| `support.cjs` | shared set-up: stack address, `docker compose`, fixture and plugin console commands, admin login |
+| `TestFixtureCommand.php` | LimeSurvey console command `testfixture`: surveys, users, plugin installation, evidence |
+| `recording-walk.cjs` | admin login, baseline survey, recording walk (`admin`, `baseline`, `recording` modes) |
+| `audit-recording.cjs` | stored response, metadata and media hashes after the walk |
+| `recordings-page.cjs` | Recordings page, downloads, permissions, deletion |
+| `new-editor.cjs` | a recording question created and answered in LimeSurvey's new editor |
+| `classic-editor.cjs` | a recording question created in the classic editor |
+| `storage-pause.cjs` | disk pause, incident mails, `orphans` command |
+| `replaced-takes.cjs` | re-recorded answers and the retention notice |
+
+`tests/support/LimeSurveyFixtures.php` holds the steps the integration
+fixtures share with the Recordings page demo (`dev/recordings-demo`).
+
+## API Tests
+
+With a running upload service:
+
+```bash
+MRQ_API_URL=http://127.0.0.1:8081 \
+MRQ_TEST_ALLOWED_ORIGIN=http://localhost:8080 \
+MRQ_TEST_SIGNING_SECRET=<secret of that service> \
+npm run test:api
+```
+
+## Device Matrix
+
+Playwright device emulation (phones, tablets, desktop) catches layout and
+control-flow problems on small screens. It does not exercise real codecs or
+permission prompts: Windows WebKit is not Safari. Every release that changes
+recording or upload behaviour needs a real-device check on an iPhone (Safari),
+an Android phone (Chrome) and a desktop browser, using the checklist in the
+[User Guide](../user/survey-authors.md#before-launching-a-study).
+
+For real playback in other engines, install them and set
+`MRQ_CROSS_BROWSER=1`. The real-playback tests use the short Chrome
+fake-device recordings in `tests/fixtures/media` (no participant data);
+`MRQ_PREVIEW_FIXTURES` may point to another directory with `audio.webm` and
+`video.webm`. Keep participant media out of the repository.
+
+## Local Stacks
+
+The demo and development stacks (Recordings demo with 62 seeded recordings,
+full demo, plugin development) and their start and stop commands are
+described in [dev/README.md](../../dev/README.md).
+
+## Release Packaging
+
+```powershell
+pwsh ./scripts/package-release.ps1
+```
+
+builds two ZIPs and `SHA256SUMS` in `dist/` and validates their contents:
+
+- `MediaRecordingQuestion-<version>.zip`: every file tracked under
+  `plugin/MediaRecordingQuestion/` (the script uses `git ls-files`, so it
+  needs `git`) plus `LICENSE`;
+- `media-recording-deployment-<version>.zip`: the upload service, the
+  `deploy/` examples, `dev/demo`, the documentation and the top-level
+  Markdown files; the script refuses `.env` files, runtime data, media and
+  key files.
+
+`npm run check:version` fails when `VERSION`,
+`plugin/MediaRecordingQuestion/config.xml`, `upload-service/openapi.yaml` and
+the upload-service image tag in the Compose files disagree. The release steps
+are in [MAINTAINING.md](../../MAINTAINING.md).

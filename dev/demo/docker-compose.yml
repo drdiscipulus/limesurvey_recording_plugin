@@ -1,0 +1,116 @@
+# Complete local demo: LimeSurvey, MariaDB, upload service and cleanup job.
+# See dev/README.md for the commands.
+name: mrq-demo
+
+services:
+  recording-storage-init:
+    image: busybox:1.37
+    restart: "no"
+    command:
+      - /bin/sh
+      - -c
+      - mkdir -p /recordings /recording-state && chown -R 33:33 /recordings /recording-state && chmod -R u+rwX,g+rwX,o-rwx /recordings /recording-state && chmod 2770 /recordings /recording-state
+    volumes:
+      - ./data/recordings:/recordings
+      - ./data/recording-state:/recording-state
+
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-limesurvey}
+      MYSQL_USER: ${MYSQL_USER:-limesurvey}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-limesurvey}
+    ports:
+      - "127.0.0.1:${DB_PORT:-33067}:3306"
+    volumes:
+      - ./data/db:/var/lib/mysql
+
+  limesurvey:
+    image: ${LIMESURVEY_IMAGE:-martialblog/limesurvey:7.12.1-261125-apache}
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_TYPE: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-limesurvey}
+      DB_USERNAME: ${MYSQL_USER:-limesurvey}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-limesurvey}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-adminpass}
+      ADMIN_NAME: ${ADMIN_NAME:-Local Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.test}
+      PUBLIC_URL: ${LIMESURVEY_PUBLIC_URL:-http://localhost:8080}
+      LISTEN_PORT: 8080
+      MEDIA_RECORDING_DEFAULT_UPLOAD_ENDPOINT: ${MEDIA_RECORDING_DEFAULT_UPLOAD_ENDPOINT:-http://localhost:8081/api/v1/recordings}
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: ${MEDIA_RECORDING_UPLOAD_SIGNING_SECRET:?Set MEDIA_RECORDING_UPLOAD_SIGNING_SECRET in demo/.env}
+      MEDIA_RECORDING_UPLOAD_GRANT_TTL_SECONDS: ${MEDIA_RECORDING_UPLOAD_GRANT_TTL_SECONDS:-7200}
+      MEDIA_RECORDING_MAX_DURATION_SECONDS: ${MEDIA_RECORDING_MAX_DURATION_SECONDS:-300}
+      # How LimeSurvey itself reaches the upload service (Recordings page).
+      MEDIA_RECORDING_SERVICE_INTERNAL_URL: ${MEDIA_RECORDING_SERVICE_INTERNAL_URL:-http://upload-service}
+    ports:
+      - "127.0.0.1:${LIMESURVEY_PORT:-8080}:8080"
+    volumes:
+      - ../../plugin/MediaRecordingQuestion:/var/www/html/plugins/MediaRecordingQuestion:ro
+      - ./data/limesurvey-upload:/var/www/html/upload
+      - limesurvey-config:/var/www/html/application/config
+
+  upload-service:
+    image: limesurvey-media-recording-upload:2.0.0
+    build:
+      context: ../../upload-service/php
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      recording-storage-init:
+        condition: service_completed_successfully
+    environment:
+      MEDIA_RECORDING_STORAGE_ROOT: /recordings
+      MEDIA_RECORDING_STATE_ROOT: /recording-state
+      MEDIA_RECORDING_ALLOWED_ORIGINS: ${LIMESURVEY_PUBLIC_URL:-http://localhost:8080}
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: ${MEDIA_RECORDING_UPLOAD_SIGNING_SECRET:?Set MEDIA_RECORDING_UPLOAD_SIGNING_SECRET in demo/.env}
+      # Same cap as LimeSurvey; upload size ceilings follow from it and the presets.
+      MEDIA_RECORDING_MAX_DURATION_SECONDS: ${MEDIA_RECORDING_MAX_DURATION_SECONDS:-300}
+      MEDIA_RECORDING_MAX_UPLOADS_PER_GRANT: ${MEDIA_RECORDING_MAX_UPLOADS_PER_GRANT:-10}
+      MEDIA_RECORDING_MIN_FREE_BYTES: ${MEDIA_RECORDING_MIN_FREE_BYTES:-1073741824}
+      MEDIA_RECORDING_MIN_FREE_GB: ${MEDIA_RECORDING_MIN_FREE_GB:-5}
+      MEDIA_RECORDING_UPLOAD_TOKEN_LEEWAY_SECONDS: ${MEDIA_RECORDING_UPLOAD_TOKEN_LEEWAY_SECONDS:-30}
+      MEDIA_RECORDING_RETENTION_DAYS: ${MEDIA_RECORDING_RETENTION_DAYS:?Set MEDIA_RECORDING_RETENTION_DAYS in dev/demo/.env}
+    ports:
+      - "127.0.0.1:${UPLOAD_SERVICE_PORT:-8081}:80"
+    volumes:
+      - ./data/recordings:/recordings
+      - ./data/recording-state:/recording-state
+
+  recordings-cleanup:
+    image: limesurvey-media-recording-upload:2.0.0
+    depends_on:
+      - upload-service
+    restart: unless-stopped
+    user: "33:33"
+    healthcheck:
+      disable: true
+    entrypoint:
+      - /bin/sh
+    command:
+      - -c
+      - |
+        set -eu
+        while true; do
+          php /var/www/html/bin/cleanup.php --once
+          sleep "$${MEDIA_RECORDING_CLEANUP_INTERVAL_SECONDS}"
+        done
+    environment:
+      MEDIA_RECORDING_STORAGE_ROOT: /recordings
+      MEDIA_RECORDING_STATE_ROOT: /recording-state
+      MEDIA_RECORDING_RETENTION_DAYS: ${MEDIA_RECORDING_RETENTION_DAYS:?Set MEDIA_RECORDING_RETENTION_DAYS in dev/demo/.env}
+      MEDIA_RECORDING_CLEANUP_INTERVAL_SECONDS: ${MEDIA_RECORDING_CLEANUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - ./data/recordings:/recordings
+      - ./data/recording-state:/recording-state
+
+volumes:
+  limesurvey-config:

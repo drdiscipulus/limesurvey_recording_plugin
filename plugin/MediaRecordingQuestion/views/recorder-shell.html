@@ -1,0 +1,95 @@
+<!--
+    Recorder shell: the single markup source for recording questions and the
+    browser test fixture. Rendered by services/RecorderShell.php and by
+    tests/browser/support/recorder-fixture.js. Double-brace tokens are replaced
+    with escaped values; the "audio" and "video" comment pairs keep only the
+    block of the question's variant. Visible texts are English defaults that
+    the browser i18n module localizes. This header is removed when rendering.
+-->
+<div class="{{coreClass}}">
+    <div
+        class="mrq mrq--{{media}} media-recording-question media-recording-question--{{variant}}"
+        data-mrq-root
+        data-mrq-variant="{{variant}}"
+        data-mrq-question-id="{{questionId}}"
+        data-mrq-survey-id="{{surveyId}}"
+        data-mrq-question-code="{{questionCode}}"
+        data-mrq-existing-file-ref="{{value}}"
+        data-mrq-required="{{required}}"
+    >
+        <div class="mrq__body">
+            <div class="mrq__header">
+                <div class="mrq__heading">
+                    <div class="mrq__title" data-mrq-title><!-- audio -->Audio recording<!-- /audio --><!-- video -->Video recording<!-- /video --></div>
+                    <div class="mrq__intro">
+                        <p class="mrq__instruction">
+                            Use the controls below to record and save your <!-- audio -->audio<!-- /audio --><!-- video -->video<!-- /video --> answer.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <input
+                class="mrq__file-ref"
+                data-mrq-file-ref
+                data-mrq-answer-field="1"
+                type="hidden"
+                name="{{fieldName}}"
+                id="answer{{fieldName}}"
+                value="{{value}}"
+                aria-labelledby="ls-question-text-{{fieldName}}"
+                aria-hidden="true"
+            />
+
+            <div class="mrq__preview" data-mrq-preview>
+                <div class="mrq__preview-placeholder" data-mrq-preview-placeholder>
+                    <!-- audio -->No audio recording available yet.<!-- /audio --><!-- video -->Camera preview will appear here.<!-- /video -->
+                </div>
+<!-- audio -->
+                <audio
+                    class="mrq__media mrq__media--audio"
+                    data-mrq-audio-preview
+                    preload="none"
+                    hidden
+                ></audio>
+<!-- /audio --><!-- video -->
+                <video
+                    class="mrq__media mrq__media--video-live"
+                    data-mrq-video-live
+                    autoplay
+                    muted
+                    playsinline
+                    hidden
+                ></video>
+
+                <video
+                    class="mrq__media mrq__media--video-recorded"
+                    data-mrq-video-recorded
+                    preload="none"
+                    playsinline
+                    hidden
+                ></video>
+<!-- /video -->
+            </div>
+
+            <div class="mrq__status-row">
+                <div class="mrq__status" data-mrq-status aria-live="polite" aria-atomic="true">
+                    Ready to record.
+                </div>
+                <div class="mrq__timer" data-mrq-timer aria-live="off" hidden>00:00</div>
+            </div>
+
+            <div class="mrq__actions" data-mrq-actions role="group" aria-label="<!-- audio -->Audio<!-- /audio --><!-- video -->Video<!-- /video --> recording controls">
+                <button type="button" class="mrq__button mrq__button--start btn btn-primary" data-mrq-action="start">Start</button>
+                <button type="button" class="mrq__button mrq__button--pause btn btn-outline-secondary" data-mrq-action="pause" hidden>Pause</button>
+                <button type="button" class="mrq__button mrq__button--resume btn btn-outline-secondary" data-mrq-action="resume" hidden>Resume</button>
+                <button type="button" class="mrq__button mrq__button--stop btn btn-primary" data-mrq-action="stop" hidden>Finish</button>
+                <button type="button" class="mrq__button mrq__button--play-preview btn btn-outline-secondary" data-mrq-action="play-preview" hidden>Preview</button>
+                <button type="button" class="mrq__button mrq__button--rerecord btn btn-outline-secondary" data-mrq-action="rerecord" hidden>Replace</button>
+                <button type="button" class="mrq__button mrq__button--delete btn btn-outline-danger" data-mrq-action="delete" hidden>Discard</button>
+                <button type="button" class="mrq__button mrq__button--upload btn btn-primary" data-mrq-action="upload" hidden>Save</button>
+                <button type="button" class="mrq__button mrq__button--retry-upload btn btn-primary" data-mrq-action="retry-upload" hidden>Retry</button>
+            </div>
+        </div>
+    </div>
+</div>

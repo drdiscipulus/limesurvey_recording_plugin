@@ -1,0 +1,23 @@
+{
+  "name": "limesurvey-media-recording-question",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "commonjs",
+  "scripts": {
+    "check:js": "node scripts/check-js-syntax.js",
+    "lint:js": "eslint .",
+    "check:docs": "node scripts/check-markdown-links.js",
+    "check:version": "node scripts/check-version.js",
+    "test:browser": "playwright test",
+    "test:browser:headed": "playwright test --headed",
+    "package:release": "pwsh ./scripts/package-release.ps1",
+    "check:translations": "node scripts/build-plugin-translations.js --check",
+    "test:api": "node --test tests/api/upload-service.integration.test.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.59.1",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0"
+  }
+}

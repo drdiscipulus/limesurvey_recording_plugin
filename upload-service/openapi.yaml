@@ -1,0 +1,641 @@
+openapi: 3.1.0
+info:
+  title: Media Recording Upload API
+  version: 2.0.0
+  license:
+    name: GPL-3.0-only
+    identifier: GPL-3.0-only
+  summary: Authenticated upload API for LimeSurvey audio and video recording questions.
+  description: >
+    Receives browser-recorded media and returns a compact signed file reference
+    for LimeSurvey to store as the answer. Survey, question, media and the
+    opaque response subject come exclusively from the signed upload grant; no
+    readable respondent identity is sent or stored.
+servers:
+  - url: https://uploads.example.com
+    description: Example production upload service
+tags:
+  - name: Recordings
+  - name: Admin
+    description: Researcher access through the LimeSurvey plugin, server to server
+  - name: Service
+paths:
+  /api/v1/recordings/delete:
+    post:
+      tags: [Recordings]
+      operationId: deleteSavedRecording
+      summary: Delete the authenticated response's saved recording
+      description: >
+        Requires a version-2 bearer grant matching survey, question and response
+        subject, or its exact signed previous_ref. Removes the active media file
+        under the replacement lock. Private deletion metadata remains until
+        retention cleanup; retrying a confirmed deletion returns success.
+        Superseded recordings cannot be deleted through this endpoint.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file_reference]
+              properties:
+                file_reference:
+                  type: string
+      responses:
+        '200':
+          description: File deleted, or an earlier deletion confirmed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, file_reference, deleted]
+                properties:
+                  success: {type: boolean, const: true}
+                  deleted: {type: boolean, const: true}
+                  file_reference: {type: string}
+        '401':
+          description: Missing, invalid or expired grant
+        '403':
+          description: Reference is not owned by the authenticated context
+        '409':
+          description: Recording has been replaced
+        '500':
+          description: Deletion could not be completed; retry is safe
+  /health:
+    get:
+      tags: [Service]
+      operationId: getReadiness
+      summary: Check service readiness
+      security: []
+      responses:
+        '200':
+          description: Configuration and storage are ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Required configuration or writable storage is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/v1/recordings:
+    post:
+      tags: [Recordings]
+      operationId: uploadRecording
+      summary: Upload a survey recording
+      description: >
+        Stores one browser-recorded blob. Reusing an Idempotency-Key with the
+        same grant and payload returns the original response; reusing it with a
+        different payload returns 409. Requires a version-2 bearer grant. The
+        stored MIME type follows the detected media container.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordingUploadRequest'
+            encoding:
+              file:
+                contentType: audio/webm, audio/mp4, audio/ogg, audio/wav, video/webm, video/mp4
+      responses:
+        '201':
+          description: Recording committed or idempotently replayed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordingUploadSuccess'
+              examples:
+                default:
+                  value:
+                    success: true
+                    file_reference: rec_s1_eJ6XfV7M5mPHuY9jJ2aLvw_yjK5KhRM7GC8Bv9E1zq6iW3o4pN0tUaQfDs7Hc2Lm9Xq
+                    file_name: eJ6XfV7M5mPHuY9jJ2aLvw.webm
+                    mime_type: audio/webm
+                    file_size: 123456
+                    created_at: '2026-07-17T18:37:10Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/FileTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/InvalidMedia'
+        '429':
+          $ref: '#/components/responses/GrantLimit'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '507':
+          $ref: '#/components/responses/InsufficientStorage'
+
+  /api/v1/admin/surveys/{surveyId}/recordings:
+    get:
+      tags: [Admin]
+      operationId: listSurveyRecordings
+      summary: List one page of a survey's recordings (server to server)
+      description: >
+        Called by the LimeSurvey plugin after its responses/read permission
+        check. Requires an admin grant with action "list" for this survey.
+        Requests with an Origin header are refused. Newest upload first.
+        search matches part of the reference (case-insensitive); references
+        lists exact references; with both, either may match. A page beyond the
+        last returns the last page.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+        - $ref: '#/components/parameters/QuestionFilter'
+        - name: page
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: per_page
+          in: query
+          required: false
+          schema: {type: integer, enum: [5, 10, 20, 25, 50, 100, 250, 500], default: 20}
+        - name: search
+          in: query
+          required: false
+          schema: {type: string, maxLength: 100}
+        - name: references
+          in: query
+          required: false
+          description: Up to 50 file references, separated by commas.
+          schema: {type: string}
+        - name: include_superseded
+          in: query
+          required: false
+          description: Also list replaced takes (status superseded); used by the orphan cleanup.
+          schema: {type: string, enum: ['1']}
+      responses:
+        '200':
+          description: Recordings of the survey, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecordingList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/surveys/{surveyId}/recordings/{fileReference}/media:
+    get:
+      tags: [Admin]
+      operationId: downloadSurveyRecording
+      summary: Download one recording, streamed
+      description: Admin grant action "download".
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+        - $ref: '#/components/parameters/FileReference'
+        - name: response_id
+          in: query
+          required: false
+          description: >
+            LimeSurvey response whose answer holds the recording; names the
+            file "<response_id>_<questioncode>.<ext>". Without it the name is
+            "no-response_<questioncode>_<reference ID>.<ext>".
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: The media file as attachment
+          content:
+            audio/webm:
+              schema: {type: string, format: binary}
+            audio/mp4:
+              schema: {type: string, format: binary}
+            video/webm:
+              schema: {type: string, format: binary}
+            video/mp4:
+              schema: {type: string, format: binary}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No recording with media in this survey
+  /api/v1/admin/surveys/{surveyId}/recordings.zip:
+    post:
+      tags: [Admin]
+      operationId: downloadSurveyRecordingArchive
+      summary: Download a ZIP of a survey's recordings, streamed
+      description: >
+        Admin grant action "download". All recordings of the survey (or of one
+        question), or a selection. Stored (uncompressed) entries named
+        "<response_id>_<questioncode>.<ext>" from response_ids, or
+        "no-response_<questioncode>_<reference ID>.<ext>" (a reference suffix
+        on clashes), plus recordings.csv with one row per entry including the
+        response ID and the deletion deadline. ZIP64 records are used when the
+        archive passes 4 GiB.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+        - $ref: '#/components/parameters/QuestionFilter'
+        - name: include_superseded
+          in: query
+          required: false
+          schema: {type: string, enum: ['1']}
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                references:
+                  type: string
+                  description: Selection of 1 to 500 file references, separated by commas.
+                response_ids:
+                  type: string
+                  description: LimeSurvey response IDs as "<reference>:<response ID>" pairs, separated by commas.
+      responses:
+        '200':
+          description: ZIP archive as attachment
+          content:
+            application/zip:
+              schema: {type: string, format: binary}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/surveys/{surveyId}/recordings/{fileReference}/discard-replaced:
+    post:
+      tags: [Admin]
+      operationId: discardReplacedTakes
+      summary: Delete the takes a submitted answer replaced
+      description: >
+        Admin grant action "delete". fileReference is the active recording a
+        submitted LimeSurvey response names; every superseded take in its
+        replacement chain (same survey and question) is deleted with a
+        tombstone. The named recording stays. Repeating is harmless.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+        - name: fileReference
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: References of the deleted takes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean}
+                  file_reference: {type: string}
+                  deleted: {type: array, items: {type: string}}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The reference is not an active recording of this survey
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/surveys/{surveyId}/recordings/{fileReference}/delete:
+    post:
+      tags: [Admin]
+      operationId: deleteSurveyRecording
+      summary: Delete one recording on behalf of a researcher
+      description: >
+        Admin grant action "delete". Removes the media of an active or
+        superseded recording and keeps a deleted tombstone; retrying succeeds.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+        - $ref: '#/components/parameters/FileReference'
+      responses:
+        '200':
+          description: Deleted, or an earlier deletion confirmed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, file_reference, deleted]
+                properties:
+                  success: {type: boolean, const: true}
+                  deleted: {type: boolean, const: true}
+                  file_reference: {type: string}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No such recording in this survey
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Signed MRQ upload grant
+    adminBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: >
+        Signed MRQ-ADMIN grant (typ MRQ-ADMIN, key derived from the shared
+        secret, aud mrq-admin, ver 1, one survey and one action, lifetime at
+        most 300 s), issued by the LimeSurvey plugin and never by browsers
+
+  parameters:
+    SurveyId:
+      name: surveyId
+      in: path
+      required: true
+      description: Must equal the sid claim of the admin grant.
+      schema: {type: string, pattern: '^[1-9][0-9]{0,9}$'}
+    FileReference:
+      name: fileReference
+      in: path
+      required: true
+      schema: {type: string, pattern: '^rec_[A-Za-z0-9_-]{8,120}$'}
+    QuestionFilter:
+      name: question_id
+      in: query
+      required: false
+      schema: {type: string, pattern: '^[1-9][0-9]{0,9}$'}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique identifier for this logical upload attempt.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 200
+        pattern: '^[A-Za-z0-9._:-]+$'
+
+  responses:
+    BadRequest:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+          example: {success: false, error_code: INVALID_REQUEST, message: duration_ms must be a positive integer.}
+    Unauthorized:
+      description: Upload grant is missing, invalid, or expired
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+          example: {success: false, error_code: UNAUTHORIZED, message: Missing or invalid upload grant.}
+    Forbidden:
+      description: Browser origin is not in the exact allowlist
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+          example: {success: false, error_code: ORIGIN_NOT_ALLOWED, message: The browser origin is not allowed.}
+    Conflict:
+      description: Idempotency or replacement authorization conflict
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+          example: {success: false, error_code: IDEMPOTENCY_CONFLICT, message: This idempotency key was already used with a different payload.}
+    FileTooLarge:
+      description: Upload exceeds the configured media or PHP request limit
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+          example: {success: false, error_code: FILE_TOO_LARGE, message: The uploaded recording exceeds the allowed size limit.}
+    UnsupportedMediaType:
+      description: Declared MIME type is not supported for the granted media type
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InvalidMedia:
+      description: Container signature is absent or inconsistent with the MIME type
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    GrantLimit:
+      description: Signed grant reached its committed-upload limit
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InsufficientStorage:
+      description: Storage is below the configured free-space reserve
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Unavailable:
+      description: Required configuration or storage is unavailable
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InternalError:
+      description: Unexpected storage or server error
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+
+  schemas:
+    RecordingUploadRequest:
+      type: object
+      required: [file, duration_ms]
+      properties:
+        capture:
+          type: string
+          description: >
+            Optional JSON object with the delivered device settings (see the
+            Capture schema); unknown keys and implausible values are dropped
+            without failing the upload.
+        file:
+          type: string
+          format: binary
+        duration_ms:
+          type: integer
+          minimum: 1
+        previous_file_reference:
+          type: string
+          pattern: '^rec_[A-Za-z0-9_-]{8,120}$'
+          description: >
+            Must either match the grant previous_ref claim or be a signed s1
+            reference bound to the same survey, question, and response subject.
+
+    RecordingUploadSuccess:
+      type: object
+      additionalProperties: false
+      required: [success, file_reference, file_name, mime_type, file_size, created_at]
+      properties:
+        success:
+          type: boolean
+          const: true
+        file_reference:
+          type: string
+          pattern: '^rec_s1_[A-Za-z0-9_-]{22}_[A-Za-z0-9_-]{43}$'
+          maxLength: 100
+        file_name:
+          type: string
+          minLength: 1
+        mime_type:
+          type: string
+          enum: [audio/webm, audio/mp4, audio/ogg, audio/wav, video/webm, video/mp4]
+        file_size:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        replaces_file_reference:
+          type: string
+          pattern: '^rec_[A-Za-z0-9_-]{8,120}$'
+
+    AdminRecordingList:
+      type: object
+      required: [success, survey_id, retention_days, total, page, per_page, pages, questions, recordings]
+      properties:
+        success: {type: boolean, const: true}
+        survey_id: {type: string}
+        retention_days:
+          type: integer
+          description: MEDIA_RECORDING_RETENTION_DAYS of the service.
+        total:
+          type: integer
+          description: Recordings matching the filters, over all pages.
+        page: {type: integer}
+        per_page: {type: integer}
+        pages: {type: integer}
+        questions:
+          type: array
+          description: Every recorded question of the survey, independent of the filters.
+          items:
+            type: object
+            required: [question_id, question_code]
+            properties:
+              question_id: {type: string}
+              question_code: {type: string}
+        recordings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRecording'
+
+    AdminRecording:
+      type: object
+      required: [file_reference, question_id, question_code, status, file_size, created_at, deletion_due_at, media_available]
+      properties:
+        file_reference: {type: string}
+        file_name: {type: string}
+        question_id: {type: string}
+        question_code: {type: string}
+        media_type: {type: string, enum: [audio, video]}
+        mime_type: {type: string}
+        file_size: {type: integer}
+        duration_ms: {type: integer}
+        created_at: {type: string, format: date-time}
+        deletion_due_at:
+          type: ['string', 'null']
+          format: date-time
+          description: >
+            When retention cleanup deletes the recording: upload time plus
+            MEDIA_RECORDING_RETENTION_DAYS, the rule the cleanup job applies. Null
+            for deleted recordings.
+        status: {type: string, enum: [active, superseded, deleted]}
+        replaced_by_file_reference: {type: ['string', 'null']}
+        media_available: {type: boolean}
+        capture:
+          oneOf:
+            - $ref: '#/components/schemas/Capture'
+            - type: 'null'
+
+    Capture:
+      type: object
+      description: >
+        What the respondent's devices delivered, as reported by the browser
+        (MediaStreamTrack.getSettings) and sanitized by the service: only these
+        keys with plausible values are kept. Informational; missing for
+        recordings made before quality presets.
+      properties:
+        preset: {type: string, enum: [standard, high]}
+        sampleRate: {type: integer}
+        channelCount: {type: integer}
+        echoCancellation: {type: boolean}
+        noiseSuppression: {type: boolean}
+        autoGainControl: {type: boolean}
+        width: {type: integer}
+        height: {type: integer}
+        frameRate: {type: number}
+
+    HealthResponse:
+      type: object
+      required: [success, status, problems]
+      properties:
+        limits:
+          type: object
+          description: >
+            Largest accepted file per media in bytes: the application limit or
+            PHP's upload_max_filesize/post_max_size if smaller (proxy limits
+            are not known to the service). Not secret.
+          properties:
+            audio_max_bytes: {type: integer}
+            video_max_bytes: {type: integer}
+        success: {type: boolean}
+        status:
+          type: string
+          enum: [ready, not_ready]
+        problems:
+          type: array
+          items: {type: string}
+        warnings:
+          type: array
+          items: {type: string}
+        retention_days:
+          type: integer
+          description: MEDIA_RECORDING_RETENTION_DAYS; shown to survey authors.
+        storage:
+          type: object
+          description: >
+            Free space of the recordings volume. paused: below
+            MEDIA_RECORDING_MIN_FREE_GB, the LimeSurvey plugin admits no new
+            participants; full: below MEDIA_RECORDING_MIN_FREE_BYTES, uploads
+            are refused with 507. The byte values are left out for requests
+            that carry proxy forwarding headers.
+          required: [state]
+          properties:
+            state:
+              type: string
+              enum: [ok, paused, full, unknown]
+            free_bytes: {type: [integer, 'null']}
+            pause_below_bytes: {type: integer}
+            reserve_bytes: {type: integer}
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [success, error_code, message]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error_code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1

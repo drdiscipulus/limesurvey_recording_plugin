@@ -1,0 +1,75 @@
+name: mrq-recordings-demo
+
+# Persistent local demo of the Recordings page: LimeSurvey 7 with the plugin
+# mounted from this checkout, the upload service built from it, 60 days
+# retention, and a seeded example survey. Start and seed with
+#   node dev/recordings-demo/seed.cjs
+# Remove with
+#   docker compose -f dev/recordings-demo/docker-compose.yml down -v
+# All credentials and the signing secret are synthetic and for localhost only.
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: mrq-demo-root
+      MARIADB_DATABASE: limesurvey
+      MARIADB_USER: limesurvey
+      MARIADB_PASSWORD: mrq-demo-db
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  limesurvey:
+    image: martialblog/limesurvey:7.12.1-261125-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_TYPE: mysql
+      DB_HOST: db
+      DB_NAME: limesurvey
+      DB_USERNAME: limesurvey
+      DB_PASSWORD: mrq-demo-db
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: demo-admin-pass
+      ADMIN_NAME: Demo Admin
+      ADMIN_EMAIL: admin@example.test
+      PUBLIC_URL: http://localhost:8180
+      LISTEN_PORT: 8080
+      MRQ_RECORDINGS_DEMO: "1"
+      MEDIA_RECORDING_DEFAULT_UPLOAD_ENDPOINT: http://localhost:8181/api/v1/recordings
+      MEDIA_RECORDING_SERVICE_INTERNAL_URL: http://upload-service
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: local-recordings-demo-only-synthetic-secret-2026
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - upload:/var/www/html/upload
+      - config:/var/www/html/application/config
+      - ../../plugin/MediaRecordingQuestion:/var/www/html/upload/plugins/MediaRecordingQuestion:ro
+      - ../..:/workspace:ro
+
+  upload-service:
+    build: ../../upload-service/php
+    environment:
+      MEDIA_RECORDING_STORAGE_ROOT: /recordings
+      MEDIA_RECORDING_STATE_ROOT: /recording-state
+      MEDIA_RECORDING_ALLOWED_ORIGINS: http://localhost:8180
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: local-recordings-demo-only-synthetic-secret-2026
+      MEDIA_RECORDING_MIN_FREE_BYTES: "0"
+      MEDIA_RECORDING_RETENTION_DAYS: "60"
+    ports:
+      - "127.0.0.1:8181:80"
+    volumes:
+      - recordings:/recordings
+      - recording-state:/recording-state
+
+volumes:
+  db:
+  upload:
+  config:
+  recordings:
+  recording-state:

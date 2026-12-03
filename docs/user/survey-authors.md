@@ -1,0 +1,228 @@
+# Guide For Survey Authors
+
+For survey authors who add audio or video answers to a LimeSurvey survey.
+A German version is [Anleitung für Studienautor:innen](survey-authors.de.md).
+
+## Adding A Recording Question
+
+Respondents record in the browser; the recording is uploaded to a separate
+server and LimeSurvey stores a short signed reference such as `rec_s1_...`.
+A recording question is an ordinary **Short text** question (called **Short
+free text** in the classic editor) with the
+setting **Record the answer**. It works the same in LimeSurvey's new editor (the
+default in LimeSurvey 7) and in the classic editor.
+
+1. Add a question and choose **Short text** (classic editor: **Short free
+   text**).
+2. Enter the question text and set **Mandatory** if a recording is required.
+3. Open the advanced settings, section **Recording**, and set **Record the
+   answer** to **Audio recording** or **Video recording**. The further
+   recording settings (see below) then appear in the sections "Recording" and
+   "Technical check".
+4. Check the result in the survey preview: the editor itself shows a text
+   field; the recorder appears when the survey runs.
+
+**Note on the new editor.** It shows the captions of the settings but not
+their help texts (the explanations are in this guide and in the classic
+editor). It saves every change in the background: make one change at a time,
+and if a setting looks unchanged after the page has settled, set it again or
+reopen the question.
+
+If "Record the answer" stays **Off (text answer)**, the question is an
+ordinary text field. The survey's **Recordings** page warns when no question
+of the survey records, and its question filter shows the medium and quality
+of every question that has recordings, so a forgotten switch is easy to spot.
+
+The recorder follows the survey language. English and German are included;
+other languages fall back to English.
+
+## What Respondents See
+
+1. `Start`, then allow microphone (and camera) access.
+2. Devices are prepared, a 3–2–1 countdown runs, then recording starts with a
+   timer. A green level bar ("Microphone") moves while they speak.
+3. `Finish` ends the take. `Preview`/`Pause` plays it back, `Discard` starts over.
+4. `Save` uploads it. "Recording saved." confirms success.
+5. Afterwards `Replace` records a new version (the saved one stays valid until
+   the replacement is saved) and `Delete` removes the recording from the server
+   after a confirmation.
+
+Saving always needs the click on `Save`, also when the maximum duration ends
+a take. Continuing with an unsaved take shows "Please save or discard your
+recording before continuing." LimeSurvey's own mandatory message disappears
+once a recording is saved.
+
+### Sound warnings
+
+- During recording, "We cannot hear anything ..." appears after five seconds
+  without sound and disappears as soon as sound arrives.
+- After `Finish`, a take without sound shows "No sound was detected in your
+  recording ...". Respondents can still save it, but are asked to check their
+  microphone and record again.
+
+Silent recordings are almost always a muted or wrong microphone; the warnings
+make respondents notice during the survey instead of afterwards.
+
+### Upload problems
+
+Failures show a plain message plus an error code, for example
+"(Error code: INVALID_MEDIA)". When respondents send a screenshot, the code
+tells the administrator what happened. `Retry` is offered only where retrying
+can help (connection or server problems); otherwise the message says what to
+do, such as recording again or reloading the page.
+
+## Technical Check
+
+Recording problems should surface before respondents invest time in the
+study. Place a short recording question at the start of the survey and switch
+on "Use as technical check" in its `Technical check` settings. Write the
+question text yourself, for example:
+
+> Short technical check before we start: please click Start and say "one, two,
+> three, four, five". Then click Finish and Save.
+
+The check passes only with a saved take of at least 3 seconds (fixed) that
+contains audible sound; otherwise `Save` stays hidden and a hint explains what
+to fix. Respondents then see "Technical check passed. You can continue."
+
+When a technical problem is proven (the browser cannot record, no microphone,
+the recording format is rejected, two silent attempts, repeated device or
+upload failures), an "End study" button appears. Denying microphone access
+does not count, so the check cannot be skipped that way. After confirming,
+the respondent is screened out:
+
+- With a **Screen-out URL** (setting of the check question) the respondent is
+  redirected there, for example to your panel's screen-out link. Placeholders
+  work as in the survey end URL; for a URL parameter such as
+  `{PASSTHRU:PROLIFIC_PID}` add the parameter under the survey's
+  `Panel integration` first.
+- Without a URL a closing message explains that a technical requirement is not
+  met.
+
+The response stays incomplete and its answer to the check question is
+`TECHFAIL:<reason>` (for example `TECHFAIL:NO_SOUND`), so these cases are easy
+to filter in exports. Check recordings are stored like other recordings.
+
+## Recording Settings
+
+Both editors show the same settings.
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| Record the answer | Off (text answer), Audio recording, Video recording | Off (text answer) |
+| Max duration (seconds) | recording stops for review at this length; at most the server limit (usually 300 s) | 120 audio, 180 video |
+| Allow re-record | offer `Replace` after saving | on |
+| Quality | Standard or High, see below | Standard |
+| Use as technical check, Screen-out URL | see [Technical Check](#technical-check) | off, empty |
+
+Everything else is fixed: timer and status are shown, the technical check
+needs 3 seconds with sound, and the file size limit follows from duration and
+quality.
+
+| Quality | Audio question | Video question | Use it for |
+| --- | --- | --- | --- |
+| Standard | Opus mono 48 kbit/s, echo cancellation, noise suppression and gain control on (about 0.36 MB per minute) | 360p, 24 fps, about 500 kbit/s (about 4 MB per minute) | transcription (for example Whisper), listening, seeing that a real person speaks |
+| High | Opus mono 128 kbit/s, **no** browser processing (about 1 MB per minute) | 720p, 30 fps, about 2.5 Mbit/s (about 19 MB per minute) | acoustic voice analysis (Praat, openSMILE: pitch, jitter, shimmer, formants); facial expression analysis |
+
+Choose **High only for analysis**. Audio High sounds worse than Standard in
+noisy rooms because the browser no longer filters noise and echo; ask
+respondents to use a quiet room and, if possible, headphones. For Video High
+ask for a frontal face and light from the front, and keep takes to 1-2
+minutes. The Recordings page shows for every recording what the devices
+actually delivered (resolution, frame rate, sample rate, processing), because
+browsers treat the requested settings as wishes.
+
+Next stays clickable; LimeSurvey's mandatory validation handles empty
+required answers.
+
+### How long recordings are kept
+
+The editors state the retention period of your server: the setting reads,
+for example, **Record the answer (deleted after 60 days)** in the new and the classic
+editor, and the classic question editor adds a notice "Recordings are deleted
+automatically 60 days after upload" (also in the setting's help). The same
+notice is at the top of the Recordings page. Download what you need before
+that date; deleted recordings cannot be restored. If the period cannot be
+read from the upload service, the notice says so instead of showing a number.
+
+When a respondent records again, only the take in the submitted answer is
+kept; the replaced takes are deleted when the response is submitted.
+
+## Accessing Recordings
+
+Open the survey's **Responses** in LimeSurvey and click **Recordings** at the
+top of the page (on the survey's settings pages the **Tools** menu also has
+**Recordings**). You need permission to read the survey's responses; ask the
+survey owner or the LimeSurvey administrator if the entry is missing. The page works like the
+Responses page:
+
+- the breadcrumb reads *Responses and statistics / Recordings*, and
+  **Back to responses** returns there;
+- one line on top states when recordings are deleted automatically, next to
+  **Download all recordings as ZIP**;
+- the table shows response ID, question, upload time, size, duration and
+  the deletion date; the headers of the two dates name their time zone (UTC
+  unless the administrator set another one) (highlighted with seven days or fewer left); the info icon next to the question shows what the devices delivered
+  (resolution, sample rate, processing), `recordings.csv` has it in full;
+- the row under the column headers filters by response ID and question;
+  click a column header to sort (response ID, question, upload time, size,
+  duration);
+- at the bottom: "Displaying 1-20 of N result(s)", rows per page (5, 10, 20,
+  50, 100, 250 or 500; 20 by default) and the pager; filters, sorting and
+  page size are kept while paging;
+- the **...** menu of a row downloads or deletes that recording; tick rows
+  (or all with the box in the header) to **Download selected as ZIP** or
+  **Delete selected**.
+
+![The Recordings page with filters, the action menu and the pager](../images/recordings-page.png)
+
+Tick rows to download or delete several recordings at once:
+
+![Selection with bulk actions](../images/recordings-selection.png)
+
+Deleting needs the permission to delete responses and asks for confirmation;
+deleted recordings disappear from the list (the upload service's log keeps
+who deleted what). The page follows your LimeSurvey admin language (German or
+English). There is no playback in the page: download and use your own
+tools.
+
+Downloaded files are named `<responseId>_<questionCode>.<ext>`, for example
+`42_interview.webm`: the LimeSurvey response ID that holds the recording and
+the code of the recording question. A recording without a saved answer is
+named `no-response_<questionCode>_<id>.<ext>`, where `<id>` is the random part
+of its reference. To match recordings to a panel or participant ID, keep that
+ID in the survey (for example through the survey's panel integration) and join
+on the response ID in the LimeSurvey export.
+
+The ZIP also contains `recordings.csv` with one row per file: the file name,
+the reference stored as the answer (`rec_s1_...`), the response ID, the
+question, media and file type, size, duration, upload time and deletion date
+(both in UTC, ISO 8601, for example `2026-12-02T14:05:00+00:00`), a SHA-256
+checksum, the quality and what the devices delivered. A take
+that a respondent replaced by recording again is not listed and is deleted
+when the response is submitted.
+
+Recordings are deleted automatically after the server's retention period,
+counted from upload. Download research files before that deadline; the
+reference stays in LimeSurvey after the file is gone.
+
+## Before Launching A Study
+
+A broad test on different devices is still pending: Safari on iPhone, iPad
+and Mac and Chrome on Android have not been tested on real devices yet.
+Run a pretest before every field start. Create a small test response on every
+device type your respondents use:
+
+| Device | Technical check passes | Recording saved | Level bar moves |
+| --- | --- | --- | --- |
+| iPhone (Safari) | | | |
+| Android (Chrome) | | | |
+| Computer (Chrome/Edge or Firefox) | | | |
+
+Also confirm once with a muted microphone that the warnings and, on a check
+question, "End study" appear. Then check that the downloaded files carry the
+expected response IDs and question codes, an authorized researcher can
+download the test files, and the retention period fits the project plan.
+
+Contact the server administrator when "Record the answer" is missing, uploads
+fail repeatedly or the retention period needs to change.

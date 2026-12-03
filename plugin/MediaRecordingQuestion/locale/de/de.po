@@ -1,0 +1,289 @@
+# German translation of the MediaRecordingQuestion plugin (admin pages).
+# Compile with: node scripts/build-plugin-translations.js
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+
+msgid "Recordings"
+msgstr "Aufnahmen"
+
+msgid "Audio and video recordings of this survey"
+msgstr "Audio- und Videoaufnahmen dieser Umfrage"
+
+msgid "Recordings are deleted automatically %d days after upload."
+msgstr "Aufnahmen werden %d Tage nach dem Hochladen automatisch gelöscht."
+
+msgid "No recordings found."
+msgstr "Keine Aufnahmen gefunden."
+
+msgid "Response ID"
+msgstr "Antwort-ID"
+
+
+msgid "Question"
+msgstr "Frage"
+
+msgid "Uploaded"
+msgstr "Hochgeladen"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Deleted on"
+msgstr "Gelöscht am"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Download all recordings as ZIP"
+msgstr "Alle Aufnahmen als ZIP herunterladen"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Not saved in a response"
+msgstr "In keiner Antwort gespeichert"
+
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "Replaced"
+msgstr "Ersetzt"
+
+msgid "Deleted"
+msgstr "Gelöscht"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "Delete this recording permanently? This cannot be undone."
+msgstr "Diese Aufnahme endgültig löschen? Das kann nicht rückgängig gemacht werden."
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "in %d days"
+msgstr "in %d Tagen"
+
+msgid "in 1 day"
+msgstr "in 1 Tag"
+
+msgid "at the next cleanup run"
+msgstr "beim nächsten Bereinigungslauf"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "The recordings could not be loaded. Please try again later or contact the administrator."
+msgstr "Die Aufnahmen konnten nicht geladen werden. Bitte später erneut versuchen oder die Administration kontaktieren."
+
+msgid "The recording was deleted."
+msgstr "Die Aufnahme wurde gelöscht."
+
+msgid "The recording service could not deliver this download."
+msgstr "Der Aufnahmedienst konnte diesen Download nicht liefern."
+
+msgid "You do not have permission to access the recordings of this survey."
+msgstr "Sie haben keine Berechtigung für die Aufnahmen dieser Umfrage."
+
+msgid "Recording"
+msgstr "Aufnahme"
+
+msgid "Record the answer"
+msgstr "Antwort aufnehmen"
+
+msgid "Turns this Short free text question into an audio or video recording question. Respondents record in the browser; the answer stores a reference to the saved file."
+msgstr "Macht aus dieser Frage vom Typ „Kurzer freier Text“ eine Audio- oder Videoaufnahme. Teilnehmende nehmen im Browser auf; die Antwort speichert einen Verweis auf die gespeicherte Datei."
+
+msgid "Off (text answer)"
+msgstr "Aus (Textantwort)"
+
+msgid "Audio recording"
+msgstr "Audioaufnahme"
+
+msgid "Video recording"
+msgstr "Videoaufnahme"
+
+msgid "Max duration (seconds)"
+msgstr "Maximale Dauer (Sekunden)"
+
+msgid "Maximum recording duration before the recorder stops automatically. Empty: 120 seconds for audio, 180 for video."
+msgstr "Längste Aufnahmedauer, danach stoppt die Aufnahme automatisch. Leer: 120 Sekunden bei Audio, 180 bei Video."
+
+msgid "Allow re-record"
+msgstr "Neu aufnehmen erlauben"
+
+msgid "Allow the respondent to discard a completed recording and record again."
+msgstr "Teilnehmende dürfen eine fertige Aufnahme verwerfen und neu aufnehmen."
+
+msgid "Low"
+msgstr "Niedrig"
+
+msgid "High"
+msgstr "Hoch"
+
+msgid "Technical check"
+msgstr "Technik-Check"
+
+msgid "Use as technical check"
+msgstr "Als Technik-Check verwenden"
+
+msgid "Screen-out URL"
+msgstr "Screen-out-URL"
+
+msgid "Respondents who end the study after a technical failure are redirected here, for example to a panel screen-out link. Supports the same placeholders as the survey end URL. Leave empty to show a closing message instead."
+msgstr "Hierhin werden Teilnehmende nach einem technischen Abbruch weitergeleitet, zum Beispiel zu einem Screen-out-Link des Panels. Es gelten dieselben Platzhalter wie bei der End-URL der Umfrage. Leer lassen, um stattdessen einen Abschlusstext zu zeigen."
+
+msgid "This survey has no recording questions. Add a Short text question and set \"Record the answer\" to audio or video."
+msgstr "Diese Umfrage hat keine Aufnahmefragen. Legen Sie eine Frage vom Typ „Kurzer Text“ an und stellen Sie „Antwort aufnehmen“ auf Audio oder Video."
+
+msgid "question type"
+msgstr "Fragetyp"
+
+msgid "These questions have recordings but no longer record: %s. Check \"Record the answer\" or the question type."
+msgstr "Diese Fragen haben Aufnahmen, nehmen aber nicht mehr auf: %s. „Antwort aufnehmen“ oder den Fragetyp prüfen."
+
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "Standard"
+msgstr "Standard"
+
+msgid "Standard suits transcription (for example with Whisper) and viewing. High is only for analysis: audio without browser noise suppression, echo cancellation and gain control for acoustic voice analysis (Praat, openSMILE), so recordings from noisy rooms sound worse than Standard; video in 720p at 30 fps for facial expression analysis (face frontal, light from the front, best 1-2 minutes, larger files)."
+msgstr "Standard eignet sich für Transkription (zum Beispiel mit Whisper) und zum Ansehen. Hoch ist nur für Auswertungen gedacht: Audio ohne Rausch- und Echounterdrückung und ohne automatische Pegelanpassung des Browsers für akustische Stimmanalysen (Praat, openSMILE), daher klingen Aufnahmen aus lauter Umgebung schlechter als mit Standard; Video in 720p mit 30 fps für die Auswertung von Gesichtsausdrücken (Gesicht frontal, Licht von vorne, am besten 1–2 Minuten, größere Dateien)."
+
+msgid "Place this question at the start of the survey. Respondents continue only after a saved recording of at least 3 seconds with audible sound. After a proven technical failure they can end the study and are screened out."
+msgstr "Diese Frage an den Anfang der Umfrage stellen. Teilnehmende kommen erst weiter, wenn eine Aufnahme von mindestens 3 Sekunden mit hörbarem Ton gespeichert ist. Nach einem nachgewiesenen technischen Fehler können sie die Studie beenden und werden ausgesteuert."
+
+msgid "Recorded with"
+msgstr "Aufgenommen mit"
+
+msgid "processing on"
+msgstr "Verarbeitung an"
+
+msgid "processing off"
+msgstr "Verarbeitung aus"
+
+msgid "%1$s: up to %2$s per recording at this quality and %3$d seconds, but the upload limit is %4$s."
+msgstr "%1$s: bis zu %2$s pro Aufnahme bei dieser Qualität und %3$d Sekunden, die Upload-Grenze liegt aber bei %4$s."
+
+msgid "Shorten the maximum duration, choose Standard, or raise the PHP and proxy upload limits of the upload service."
+msgstr "Die maximale Dauer verkürzen, Standard wählen oder die PHP- und Proxy-Upload-Grenzen des Upload-Dienstes erhöhen."
+
+msgid "MediaRecordingQuestion: at this quality a recording of %1$d seconds can reach about %2$s, but the upload limit is %3$s. Shorten the maximum duration, choose Standard, or ask the administrator to raise the upload limits."
+msgstr "MediaRecordingQuestion: Bei dieser Qualität kann eine Aufnahme von %1$d Sekunden etwa %2$s groß werden, die Upload-Grenze liegt aber bei %3$s. Die maximale Dauer verkürzen, Standard wählen oder die Administration bitten, die Upload-Grenzen zu erhöhen."
+
+msgid "%1$s: the maximum duration of %2$d seconds is shortened to %3$d seconds, the limit on this server for this quality."
+msgstr "%1$s: Die maximale Dauer von %2$d Sekunden wird auf %3$d Sekunden gekürzt, die Grenze auf diesem Server für diese Qualität."
+
+msgid "MediaRecordingQuestion: the maximum duration of %1$d seconds is shortened to %2$d seconds, the limit on this server for this quality."
+msgstr "MediaRecordingQuestion: Die maximale Dauer von %1$d Sekunden wird auf %2$d Sekunden gekürzt, die Grenze auf diesem Server für diese Qualität."
+
+msgid "On this server at most %d seconds; longer values are shortened."
+msgstr "Auf diesem Server höchstens %d Sekunden; längere Werte werden gekürzt."
+
+msgid "This survey is temporarily unavailable."
+msgstr "Diese Umfrage ist vorübergehend nicht verfügbar."
+
+msgid "Please try again later. Nothing has been recorded or saved. If you were invited through a recruitment platform, you can return the study there or contact the study team."
+msgstr "Bitte versuchen Sie es später erneut. Es wurde nichts aufgenommen oder gespeichert. Wenn Sie über eine Rekrutierungsplattform eingeladen wurden, können Sie die Studie dort zurückgeben oder sich an das Studienteam wenden."
+
+msgid "Temporarily unavailable"
+msgstr "Vorübergehend nicht verfügbar"
+
+msgid "The recording storage of the upload service has %1$s free (pause below %2$s, hard reserve %3$s)."
+msgstr "Der Aufnahmespeicher des Upload-Dienstes hat noch %1$s frei (Pause unter %2$s, harte Reserve %3$s)."
+
+msgid "New participants of surveys with recording questions see \"temporarily unavailable\" until there is enough space again. Participants who already started can finish."
+msgstr "Neue Teilnehmende von Umfragen mit Aufnahmefragen sehen „vorübergehend nicht verfügbar“, bis wieder genug Platz frei ist. Wer bereits begonnen hat, kann abschließen."
+
+msgid "The hard reserve is reached: uploads are refused now, also for participants who already started."
+msgstr "Die harte Reserve ist erreicht: Uploads werden jetzt abgelehnt, auch für Teilnehmende, die bereits begonnen haben."
+
+msgid "Noticed in survey %1$d (%2$s)."
+msgstr "Bemerkt in Umfrage %1$d (%2$s)."
+
+msgid "Free space on the recordings volume or enlarge it, for example by deleting recordings that are no longer needed on the Recordings page or by shortening the retention period. Participants are admitted again automatically within a minute. This mail is sent once per incident."
+msgstr "Bitte Platz auf dem Aufnahme-Volume freigeben oder es vergrößern, zum Beispiel indem nicht mehr benötigte Aufnahmen auf der Seite Aufnahmen gelöscht oder die Aufbewahrungsfrist verkürzt wird. Teilnehmende werden danach innerhalb einer Minute automatisch wieder zugelassen. Diese Mail wird einmal pro Vorfall verschickt."
+
+msgid "[%s] Recording storage low: new participants paused"
+msgstr "[%s] Aufnahmespeicher knapp: neue Teilnehmende pausiert"
+
+msgid "Recording storage is full: uploads are refused, also for participants who already started, and new participants of surveys with recording questions see \"temporarily unavailable\"."
+msgstr "Der Aufnahmespeicher ist voll: Uploads werden abgelehnt, auch für Teilnehmende, die bereits begonnen haben, und neue Teilnehmende von Umfragen mit Aufnahmefragen sehen „vorübergehend nicht verfügbar“."
+
+msgid "Recording storage is low: new participants of surveys with recording questions see \"temporarily unavailable\". Participants who already started can finish."
+msgstr "Der Aufnahmespeicher ist knapp: Neue Teilnehmende von Umfragen mit Aufnahmefragen sehen „vorübergehend nicht verfügbar“. Wer bereits begonnen hat, kann abschließen."
+
+msgid "Free: %1$s, participants are admitted again above %2$s."
+msgstr "Frei: %1$s, Teilnehmende werden ab %2$s wieder zugelassen."
+
+msgid "Please ask the administrator to free space on the recordings volume."
+msgstr "Bitte die Administration bitten, Platz auf dem Aufnahme-Volume freizugeben."
+
+msgid "How long recordings are kept could not be read from the upload service. Ask the administrator before you collect data, and download what you need in time."
+msgstr "Wie lange Aufnahmen aufbewahrt werden, konnte nicht vom Upload-Dienst gelesen werden. Fragen Sie vor der Datenerhebung die Administration und laden Sie Benötigtes rechtzeitig herunter."
+
+msgid "The upload service is configured to keep recordings without automatic deletion."
+msgstr "Der Upload-Dienst ist so eingestellt, dass Aufnahmen nicht automatisch gelöscht werden."
+
+msgid "Recordings are deleted automatically %d days after upload. Download what you need in time on the survey's Recordings page; deleted recordings cannot be restored."
+msgstr "Aufnahmen werden %d Tage nach dem Hochladen automatisch gelöscht. Laden Sie Benötigtes rechtzeitig auf der Seite „Aufnahmen“ der Umfrage herunter; gelöschte Aufnahmen lassen sich nicht wiederherstellen."
+
+msgid "The upload service reports no automatic deletion period. Ask the administrator how long recordings are kept."
+msgstr "Der Upload-Dienst meldet keine automatische Löschfrist. Fragen Sie die Administration, wie lange Aufnahmen aufbewahrt werden."
+
+msgid "Record the answer (retention period unknown)"
+msgstr "Antwort aufnehmen (Aufbewahrungsdauer unbekannt)"
+
+msgid "Record the answer (deleted after %d days)"
+msgstr "Antwort aufnehmen (Löschung nach %d Tagen)"
+
+msgid "Download what you need in time; deleted recordings cannot be restored."
+msgstr "Laden Sie Benötigtes rechtzeitig herunter; gelöschte Aufnahmen lassen sich nicht wiederherstellen."
+
+msgid "Download selected as ZIP"
+msgstr "Auswahl als ZIP herunterladen"
+
+msgid "Delete the selected recordings permanently? This cannot be undone."
+msgstr "Die ausgewählten Aufnahmen endgültig löschen? Das lässt sich nicht rückgängig machen."
+
+msgid "Delete selected"
+msgstr "Auswahl löschen"
+
+msgid "Select recording %s"
+msgstr "Aufnahme %s auswählen"
+
+msgid "Action menu"
+msgstr "Aktionsmenü"
+
+msgid "Back to responses"
+msgstr "Zurück zu den Antworten"
+
+msgid "%1$d of %2$d recordings could not be deleted."
+msgstr "%1$d von %2$d Aufnahmen konnten nicht gelöscht werden."
+
+msgid "%d recordings were deleted."
+msgstr "%d Aufnahmen wurden gelöscht."
+
+msgid "Select between 1 and 500 recordings."
+msgstr "Wählen Sie zwischen 1 und 500 Aufnahmen aus."
+
+msgid "This survey has more recordings than the page can load. Only the first %d are listed and searched."
+msgstr "Diese Umfrage hat mehr Aufnahmen, als die Seite laden kann. Nur die ersten %d werden angezeigt und durchsucht."
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Yes"
+msgstr "Ja"

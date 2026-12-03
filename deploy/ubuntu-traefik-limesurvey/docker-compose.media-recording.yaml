@@ -1,0 +1,87 @@
+services:
+  recording-storage-init:
+    image: busybox:1.37
+    container_name: recording-storage-init
+    restart: "no"
+    command:
+      - /bin/sh
+      - -c
+      - mkdir -p /recordings /recording-state && chown -R 33:33 /recordings /recording-state && chmod -R u+rwX,g+rwX,o-rwx /recordings /recording-state && chmod 2770 /recordings /recording-state
+    volumes:
+      - ./recordings:/recordings
+      - ./recording-state:/recording-state
+
+  media-recording-upload:
+    image: limesurvey-media-recording-upload:2.0.0
+    build:
+      context: ${MEDIA_RECORDING_PROJECT_ROOT:?Set MEDIA_RECORDING_PROJECT_ROOT}/upload-service/php
+      dockerfile: Dockerfile
+    container_name: media-recording-upload
+    restart: unless-stopped
+    depends_on:
+      recording-storage-init:
+        condition: service_completed_successfully
+    environment:
+      TZ: ${TZ:-UTC}
+      MEDIA_RECORDING_STORAGE_ROOT: /recordings
+      MEDIA_RECORDING_STATE_ROOT: /recording-state
+      MEDIA_RECORDING_ALLOWED_ORIGINS: https://${LIMESURVEY_PUBLIC_HOST}
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: ${MEDIA_RECORDING_UPLOAD_SIGNING_SECRET:?Set MEDIA_RECORDING_UPLOAD_SIGNING_SECRET}
+      MEDIA_RECORDING_MAX_DURATION_SECONDS: ${MEDIA_RECORDING_MAX_DURATION_SECONDS:-300}
+      MEDIA_RECORDING_MAX_UPLOADS_PER_GRANT: ${MEDIA_RECORDING_MAX_UPLOADS_PER_GRANT:-10}
+      MEDIA_RECORDING_MIN_FREE_BYTES: ${MEDIA_RECORDING_MIN_FREE_BYTES:-1073741824}
+      MEDIA_RECORDING_MIN_FREE_GB: ${MEDIA_RECORDING_MIN_FREE_GB:-5}
+      MEDIA_RECORDING_UPLOAD_TOKEN_LEEWAY_SECONDS: ${MEDIA_RECORDING_UPLOAD_TOKEN_LEEWAY_SECONDS:-30}
+      MEDIA_RECORDING_RETENTION_DAYS: ${MEDIA_RECORDING_RETENTION_DAYS:?Set MEDIA_RECORDING_RETENTION_DAYS}
+    volumes:
+      - ./recordings:/recordings
+      - ./recording-state:/recording-state
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.mrq-upload.rule=Host(`${LIMESURVEY_PUBLIC_HOST}`) && PathPrefix(`/mrq-upload`) && !PathPrefix(`/mrq-upload/api/v1/admin`)"
+      - "traefik.http.routers.mrq-upload.entrypoints=websecure"
+      - "traefik.http.routers.mrq-upload.tls=true"
+      - "traefik.http.routers.mrq-upload.priority=220"
+      - "traefik.http.routers.mrq-upload.middlewares=mrq-upload-rate,mrq-upload-limit,mrq-upload-strip"
+      - "traefik.http.routers.mrq-upload.service=media-recording-upload"
+      - "traefik.http.middlewares.mrq-upload-strip.stripprefix.prefixes=/mrq-upload"
+      - "traefik.http.middlewares.mrq-upload-limit.buffering.maxRequestBodyBytes=209715200"
+      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.average=${MEDIA_RECORDING_RATE_LIMIT_AVERAGE:-30}"
+      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.period=${MEDIA_RECORDING_RATE_LIMIT_PERIOD:-1m}"
+      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.burst=${MEDIA_RECORDING_RATE_LIMIT_BURST:-10}"
+      - "traefik.http.services.media-recording-upload.loadbalancer.server.port=80"
+
+  recordings-cleanup:
+    image: limesurvey-media-recording-upload:2.0.0
+    container_name: recordings-cleanup
+    depends_on:
+      - media-recording-upload
+    restart: unless-stopped
+    user: "33:33"
+    healthcheck:
+      disable: true
+    entrypoint:
+      - /bin/sh
+    command:
+      - -c
+      - |
+        set -eu
+        while true; do
+          php /var/www/html/bin/cleanup.php --once
+          sleep "$${MEDIA_RECORDING_CLEANUP_INTERVAL_SECONDS}"
+        done
+    environment:
+      MEDIA_RECORDING_STORAGE_ROOT: /recordings
+      MEDIA_RECORDING_STATE_ROOT: /recording-state
+      MEDIA_RECORDING_RETENTION_DAYS: ${MEDIA_RECORDING_RETENTION_DAYS:?Set MEDIA_RECORDING_RETENTION_DAYS}
+      MEDIA_RECORDING_CLEANUP_INTERVAL_SECONDS: ${MEDIA_RECORDING_CLEANUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - ./recordings:/recordings
+      - ./recording-state:/recording-state
+
+networks:
+  proxy:
+    external: true

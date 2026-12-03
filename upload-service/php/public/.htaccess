@@ -1,0 +1,12 @@
+RewriteEngine On
+
+# Preserve Authorization headers for PHP under Apache/mod_php so bearer-token
+# uploads keep working consistently across local and production-like setups.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+RewriteRule ^ index.php [L]

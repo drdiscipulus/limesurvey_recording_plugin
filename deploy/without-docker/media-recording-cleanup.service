@@ -1,0 +1,14 @@
+# Deletes recordings after the retention period (MEDIA_RECORDING_RETENTION_DAYS).
+# Install: copy this unit and media-recording-cleanup.timer to
+# /etc/systemd/system/, then: systemctl enable --now media-recording-cleanup.timer
+# Test without deleting: sudo -u www-data php .../bin/cleanup.php --once --dry-run
+
+[Unit]
+Description=MediaRecordingQuestion: delete recordings after the retention period
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+EnvironmentFile=/etc/media-recording/upload-service.env
+ExecStart=/usr/bin/php /opt/limesurvey_recording_plugin/upload-service/php/bin/cleanup.php --once

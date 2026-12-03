@@ -1,0 +1,24 @@
+# Plugin configuration for an EXISTING LimeSurvey stack, used together with
+# docker-compose.media-recording.yaml (see docs/admin/installation-docker.md).
+# If LimeSurvey's service in your docker-compose.yml has another name than
+# "limesurvey", copy this file and rename the service.
+services:
+  limesurvey:
+    # The plugin has no settings page: this block is its whole configuration.
+    environment:
+      MEDIA_RECORDING_DEFAULT_UPLOAD_ENDPOINT: https://${LIMESURVEY_PUBLIC_HOST:?Set LIMESURVEY_PUBLIC_HOST}/mrq-upload/api/v1/recordings
+      MEDIA_RECORDING_UPLOAD_SIGNING_SECRET: ${MEDIA_RECORDING_UPLOAD_SIGNING_SECRET:?Set MEDIA_RECORDING_UPLOAD_SIGNING_SECRET}
+      MEDIA_RECORDING_UPLOAD_GRANT_TTL_SECONDS: ${MEDIA_RECORDING_UPLOAD_GRANT_TTL_SECONDS:-7200}
+      MEDIA_RECORDING_MAX_DURATION_SECONDS: ${MEDIA_RECORDING_MAX_DURATION_SECONDS:-300}
+      MEDIA_RECORDING_SERVICE_INTERNAL_URL: ${MEDIA_RECORDING_SERVICE_INTERNAL_URL:-http://media-recording-upload}
+      MEDIA_RECORDING_ORPHAN_HOURS: ${MEDIA_RECORDING_ORPHAN_HOURS:-48}
+      MEDIA_RECORDING_DISPLAY_TIMEZONE: ${MEDIA_RECORDING_DISPLAY_TIMEZONE:-UTC}
+    # The upload service is only on "proxy"; LimeSurvey joins it to reach the
+    # service's admin API directly. "default" keeps the database network.
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true

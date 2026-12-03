@@ -1,0 +1,28 @@
+.DS_Store
+Thumbs.db
+node_modules/
+
+# Local environment files
+.env
+*.env.local
+dev/demo/.env
+deploy/**/limesurvey-stack.env
+
+# Local runtime data
+dev/demo/data/*
+!dev/demo/data/.gitignore
+upload-service/php/var/*
+!upload-service/php/var/.gitignore
+
+# Generated release artifacts
+dist/
+dev/demo/tmp/
+
+# Browser test output
+test-results/
+playwright-report/
+
+# Local agent/developer notes
+.codex-notes/
+
+.php-cs-fixer.cache
