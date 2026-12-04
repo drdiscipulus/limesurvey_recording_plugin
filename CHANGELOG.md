@@ -5,7 +5,7 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
-## Unreleased
+## 2.1.0 - 2026-12-04
 
 ### Added
 
