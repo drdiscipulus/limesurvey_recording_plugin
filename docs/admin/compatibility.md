@@ -9,7 +9,7 @@ before the release (see [Testing](../developer/testing.md#integration-tests)).
 
 | Component | Supported | Tested |
 | --- | --- | --- |
-| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. |
+| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. 7.13.0: the full integration test passed on `martialblog/limesurvey:7.13.0-261130-apache` (2026-12-04, `-LimeSurveyImage`). |
 | PHP for the plugin (LimeSurvey's PHP) | 8.2 or newer, with `curl` | unit tests in CI on PHP 8.2 and 8.5; integration test on PHP 8.4 (LimeSurvey image) |
 | PHP for the upload service, Docker | 8.5 (`php:8.5-apache`, Debian 13) | CI: unit tests, HTTP API tests and image build |
 | PHP for the upload service, without Docker | 8.2 or newer | not tested in CI |
