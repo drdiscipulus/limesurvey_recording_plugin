@@ -354,6 +354,7 @@
       this.previewAttempt += 1;
     }
     this.hideNotice();
+    var previousState = this.state;
     this.state = nextState;
     if (StateRules.isTerminal(nextState)) {
       this.previousTerminalState = nextState;
@@ -362,6 +363,7 @@
     this.root.setAttribute("data-mrq-state", nextState);
     this.root.setAttribute("data-mrq-valid", this.isQuestionValid() ? "1" : "0");
     this.updateRootStateClass(nextState);
+    this.announceState(previousState, nextState);
     Dom.setNativeMandatoryResolved(this.root, Boolean(this.getStoredFileReference()));
     this.updateSoundWarning();
     this.applyButtonState();
@@ -378,6 +380,30 @@
     if (nextState === STATES.READY || nextState === STATES.IDLE) {
       this.mode.clearLivePreview(this.elements);
     }
+  };
+
+  /*
+   * Announces every state change as a bubbling "mrq:state" DOM event, so other
+   * scripts on the survey page (for example an interaction logger) can record
+   * the recording timeline without depending on the controller's internals.
+   * The detail carries no media, file references or participant data.
+   */
+  proto.announceState = function (previousState, state) {
+    if (typeof window.CustomEvent !== "function") {
+      return;
+    }
+    var config = this.config || {};
+    this.root.dispatchEvent(new window.CustomEvent("mrq:state", {
+      bubbles: true,
+      detail: {
+        questionId: String(config.questionId || ""),
+        questionCode: String(config.questionCode || ""),
+        media: config.variant === "videorecording" ? "video" : "audio",
+        state: state,
+        previousState: previousState || "",
+        durationMs: Math.round(this.getElapsedDurationMs() || 0),
+      },
+    }));
   };
 
   proto.updateRootStateClass = function (state) {

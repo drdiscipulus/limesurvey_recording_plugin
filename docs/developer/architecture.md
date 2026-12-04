@@ -239,6 +239,14 @@ Lifecycle:
   changing answers. In the back/forward cache, unfinished preparation is reset
   to Start while finished takes remain reviewable.
 
+Every state change sets `data-mrq-state` on the question and dispatches a
+bubbling `mrq:state` event from it. Its `detail` holds `questionId`,
+`questionCode`, `media` (`audio` or `video`), `state`, `previousState` and
+`durationMs` (active recording time of the current take). It is the stable
+interface for other scripts on the page, for example an interaction logger
+that records when the countdown, the recording, the stop and the save
+happened; it carries no media, file references or participant data.
+
 The form guard blocks submitting only while a recording or operation is
 unfinished; empty answers are left to LimeSurvey's mandatory validation.
 Recovery data in session storage is scoped by response subject, survey and

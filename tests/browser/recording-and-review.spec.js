@@ -423,3 +423,45 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await expect(page.locator('[data-mrq-file-ref]')).toHaveValue('');
   });
 }
+
+test("state changes are announced as mrq:state events without answer data", async ({ page }) => {
+  await routeUpload(page, async () => ({
+    body: {
+      success: true,
+      file_reference: "rec_events_001",
+      file_name: "r001_audio_q.webm",
+      mime_type: "audio/webm",
+      file_size: 10,
+    },
+  }));
+
+  await loadFixture(page, "audiorecording");
+  await page.evaluate(() => {
+    window.__mrqEvents = [];
+    document.addEventListener("mrq:state", (event) => {
+      window.__mrqEvents.push(event.detail);
+    });
+  });
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.locator('[data-mrq-action="upload"]').click();
+  await expect(page.locator("[data-mrq-status]")).toHaveText("Recording saved.");
+
+  const events = await page.evaluate(() => window.__mrqEvents);
+  const states = events.map((detail) => detail.state);
+  for (const state of ["recording", "stopped", "uploading", "upload_success"]) {
+    expect(states).toContain(state);
+  }
+  expect(states.indexOf("recording")).toBeLessThan(states.indexOf("stopped"));
+  const stopped = events.find((detail) => detail.state === "stopped");
+  expect(stopped.previousState).toBe("recording");
+  expect(stopped.durationMs).toBeGreaterThan(0);
+  expect(stopped.questionCode).toBeTruthy();
+  expect(stopped.media).toBe("audio");
+  for (const detail of events) {
+    expect(Object.keys(detail).sort()).toEqual(["durationMs", "media", "previousState", "questionCode", "questionId", "state"]);
+    expect(JSON.stringify(detail)).not.toContain("rec_events_001");
+  }
+});
