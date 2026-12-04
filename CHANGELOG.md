@@ -14,6 +14,9 @@ are not published here.
   duration; no media, references or participant data), so other scripts on
   the survey page, such as an interaction logger, can record the recording
   timeline. See [Architecture](docs/developer/architecture.md#6-browser-modules).
+- A task marked with class `mrq-prompt` in the question text stays hidden
+  until the first recording starts, so respondents meet it while recording
+  (see the guide for survey authors).
 - `scripts/test-integration.ps1` takes `-LimeSurveyImage` and `-Project` to
   run the integration tests against another LimeSurvey 7 image in a separate
   stack; it also passes the upload port to the tests, so `-Port` works.

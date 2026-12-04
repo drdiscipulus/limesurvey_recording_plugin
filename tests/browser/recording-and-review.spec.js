@@ -465,3 +465,35 @@ test("state changes are announced as mrq:state events without answer data", asyn
     expect(JSON.stringify(detail)).not.toContain("rec_events_001");
   }
 });
+
+test("a task marked mrq-prompt stays hidden until the first recording starts", async ({ page }) => {
+  await loadFixture(page, "audiorecording");
+  await page.evaluate(() => {
+    const prompt = document.createElement("div");
+    prompt.className = "mrq-prompt";
+    prompt.textContent = "Describe the last time a customer paid late.";
+    document.querySelector("[data-mrq-root] .mrq__intro").appendChild(prompt);
+  });
+  const prompt = page.locator(".mrq-prompt");
+  await expect(prompt).toBeHidden();
+
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await expect(prompt).toBeVisible();
+
+  // Discarding the take does not hide the task again.
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.locator('[data-mrq-action="delete"]').click();
+  await expect(prompt).toBeVisible();
+});
+
+test("a task marked mrq-prompt is shown at once when a saved answer is restored", async ({ page }) => {
+  await loadFixture(page, "audiorecording", { answerValue: "rec_s1_existing_abc" });
+  await page.evaluate(() => {
+    const prompt = document.createElement("div");
+    prompt.className = "mrq-prompt";
+    prompt.textContent = "Describe the last time a customer paid late.";
+    document.querySelector("[data-mrq-root] .mrq__intro").appendChild(prompt);
+  });
+  await expect(page.locator(".mrq-prompt")).toBeVisible();
+});

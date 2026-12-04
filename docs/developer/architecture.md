@@ -240,12 +240,20 @@ Lifecycle:
   to Start while finished takes remain reviewable.
 
 Every state change sets `data-mrq-state` on the question and dispatches a
-bubbling `mrq:state` event from it. Its `detail` holds `questionId`,
+bubbling `mrq:state` event from it (repeated transitions into the same state,
+such as countdown ticks, are not announced). Its `detail` holds `questionId`,
 `questionCode`, `media` (`audio` or `video`), `state`, `previousState` and
 `durationMs` (active recording time of the current take). It is the stable
 interface for other scripts on the page, for example an interaction logger
 that records when the countdown, the recording, the stop and the save
 happened; it carries no media, file references or participant data.
+
+A task in the question text marked with class `mrq-prompt` is hidden by CSS
+until the first take starts recording (the question root gets
+`mrq-prompt-open`); it then stays visible, also after a reload with a saved
+answer or when the browser cannot record. It is still part of the page
+source, so it keeps people from preparing an answer, not a script that reads
+the page.
 
 The form guard blocks submitting only while a recording or operation is
 unfinished; empty answers are left to LimeSurvey's mandatory validation.

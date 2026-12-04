@@ -71,6 +71,29 @@ tells the administrator what happened. `Retry` is offered only where retrying
 can help (connection or server problems); otherwise the message says what to
 do, such as recording again or reloading the page.
 
+## Showing The Task Only After Recording Starts
+
+Respondents who see the task before they record can prepare an answer, or
+have one written for them, and read it out. To show the task only once the
+recording runs, put it into an element with the class `mrq-prompt` in the
+question text (source view of the editor):
+
+```html
+<p>Click Start. Your task appears as soon as the recording begins.</p>
+<div class="mrq-prompt">
+  <p>Think of the last time a customer paid an invoice much too late.
+  What did you do first that day?</p>
+</div>
+```
+
+Everything outside the element stays visible. The task appears after the
+3–2–1 countdown and stays visible afterwards (also for a new take, after a
+reload with a saved recording, and when the browser cannot record). Combine
+it with LimeSurvey's own features, for example piping earlier answers into
+the task or drawing it from a pool by equation. The task is still contained
+in the page source: it keeps people from preparing, not a program that reads
+the page.
+
 ## Technical Check
 
 Recording problems should surface before respondents invest time in the
