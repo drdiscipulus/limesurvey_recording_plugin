@@ -214,11 +214,17 @@
     this.checkRejectionKey = this.technicalCheck.rejectionForTake({
       silent: this.recordingSilent,
       durationMs: this.getElapsedDurationMs(),
-    });
+    }) || this.minimumDurationRejection();
     this.transitionTo(STATES.STOPPED, { statusKey: "status_recording_ready" });
     if (this.recordingSilent) {
       this.reportTechnicalFailure("NO_SOUND");
     }
+  };
+
+  /** The author's minimum duration (any question): a shorter take cannot be saved. */
+  proto.minimumDurationRejection = function () {
+    var minSeconds = this.config.constraints.minDurationSeconds || 0;
+    return minSeconds > 0 && this.getElapsedDurationMs() < minSeconds * 1000 ? "take_too_short" : "";
   };
 
   /** Turn the recorded chunks into the reviewable take and its upload payload. */

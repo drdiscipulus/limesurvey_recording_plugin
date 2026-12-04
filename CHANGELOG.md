@@ -17,6 +17,9 @@ are not published here.
 - A task marked with class `mrq-prompt` in the question text stays hidden
   until the first recording starts, so respondents meet it while recording
   (see the guide for survey authors).
+- Question setting **Min duration (seconds)**: a shorter take cannot be
+  saved and respondents are asked to record a longer answer (checked in the
+  browser).
 - `scripts/test-integration.ps1` takes `-LimeSurveyImage` and `-Project` to
   run the integration tests against another LimeSurvey 7 image in a separate
   stack; it also passes the upload port to the tests, so `-Port` works.

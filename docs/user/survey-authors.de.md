@@ -145,6 +145,7 @@ Beide Editoren zeigen dieselben Einstellungen.
 | --- | --- | --- |
 | Antwort aufnehmen | Aus (Textantwort), Audioaufnahme, Videoaufnahme | Aus (Textantwort) |
 | Maximale Dauer (Sekunden) | die Aufnahme stoppt bei dieser Länge zur Durchsicht; höchstens die Grenze des Servers (meist 300 s) | 120 bei Audio, 180 bei Video |
+| Mindestdauer (Sekunden) | eine kürzere Aufnahme lässt sich nicht speichern; Teilnehmende sehen „Ihre Aufnahme ist kürzer als … Sekunden“ und nehmen erneut auf. Wird nur im Browser geprüft | leer (kein Minimum) |
 | Neu aufnehmen erlauben | `Ersetzen` nach dem Speichern anbieten | an |
 | Qualität | Standard oder Hoch, siehe unten | Standard |
 | Als Technik-Check verwenden, Screen-out-URL | siehe [Technik-Check](#technik-check) | aus, leer |

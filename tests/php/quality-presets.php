@@ -56,6 +56,10 @@ assertSameValue(array(128000, false, false, false), array(
 ), 'Audio High: 128 kbit/s, all browser processing off.');
 assertSameValue('standard', $build($audioContext + array('quality' => 'ultra'), array())['quality'], 'Unknown presets fall back to Standard.');
 assertSameValue(300, $build($audioContext, array('mrq_max_duration_seconds' => '99999'))['constraints']['maxDurationSeconds'], 'Durations are capped at the operator cap.');
+assertSameValue(0, $build($audioContext, array())['constraints']['minDurationSeconds'], 'Without a minimum the minimum is 0.');
+assertSameValue(20, $build($audioContext, array('mrq_min_duration_seconds' => '20'))['constraints']['minDurationSeconds'], 'The minimum duration is passed on.');
+assertSameValue(120, $build($audioContext, array('mrq_min_duration_seconds' => '500'))['constraints']['minDurationSeconds'], 'The minimum never exceeds the maximum duration.');
+assertSameValue(0, $build($audioContext, array('mrq_min_duration_seconds' => '-5'))['constraints']['minDurationSeconds'], 'Invalid minimum values are ignored.');
 assertSameValue(
     array('seconds' => 300, 'requested' => 600, 'cap' => 300, 'clamped' => true),
     MediaRecordingQuestion_QuestionConfigBuilder::effectiveDuration(array('mrq_max_duration_seconds' => '600'), 'video', 'high'),

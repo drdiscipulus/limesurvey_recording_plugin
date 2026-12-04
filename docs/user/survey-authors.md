@@ -134,6 +134,7 @@ Both editors show the same settings.
 | --- | --- | --- |
 | Record the answer | Off (text answer), Audio recording, Video recording | Off (text answer) |
 | Max duration (seconds) | recording stops for review at this length; at most the server limit (usually 300 s) | 120 audio, 180 video |
+| Min duration (seconds) | a shorter take cannot be saved; respondents see "Your recording is shorter than … seconds" and record again. Checked in the browser only | empty (no minimum) |
 | Allow re-record | offer `Replace` after saving | on |
 | Quality | Standard or High, see below | Standard |
 | Use as technical check, Screen-out URL | see [Technical Check](#technical-check) | off, empty |

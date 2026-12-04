@@ -497,3 +497,14 @@ test("a task marked mrq-prompt is shown at once when a saved answer is restored"
   });
   await expect(page.locator(".mrq-prompt")).toBeVisible();
 });
+
+test("a take shorter than the minimum duration cannot be saved", async ({ page }) => {
+  await loadFixture(page, "audiorecording", { minDurationSeconds: 30 });
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish" }).click();
+
+  await expect(page.locator(".mrq__notice--sound")).toContainText("shorter than 30 seconds");
+  await expect(page.locator('[data-mrq-action="upload"]')).toBeHidden();
+  await expect(page.locator('[data-mrq-action="delete"]')).toBeVisible();
+});
