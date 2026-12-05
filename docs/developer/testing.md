@@ -61,6 +61,9 @@ disk pause and the orphan cleanup, and re-recorded answers.
   upload uses the next one.
 - `-Fresh` resets only the quality project after checking its name and
   volumes. Other stacks are never touched.
+- `-LimeSurveyImage` and `-Project` test another LimeSurvey 7 image in a
+  stack of its own, for example before a new release becomes the pin:
+  `pwsh ./scripts/test-integration.ps1 -Fresh -Port 8197 -Project mrq-ls713 -LimeSurveyImage martialblog/limesurvey:7.13.0-261130-apache`.
 - `-UsePackages` builds the release ZIPs and mounts their extracted contents
   instead of the source tree, which proves the packages are complete.
 - The generated Compose file, `LS7-runtime.json` and further evidence are

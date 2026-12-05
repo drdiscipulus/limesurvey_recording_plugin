@@ -30,6 +30,11 @@ class MediaRecordingQuestion_RecordingAttributes
                 'caption' => 'Max duration (seconds)',
                 'help' => 'Maximum recording duration before the recorder stops automatically. Empty: 120 seconds for audio, 180 for video.',
             ),
+            'mrq_min_duration_seconds' => array(
+                'category' => 'Recording', 'sortorder' => 25, 'inputtype' => 'integer', 'default' => '',
+                'caption' => 'Min duration (seconds)',
+                'help' => 'Takes shorter than this cannot be saved; respondents are asked to record a longer answer. Empty: no minimum. At most the maximum duration.',
+            ),
             'mrq_allow_rerecord' => array(
                 // Switches need their options: without them LimeSurvey's new editor
                 // shows neither value selected (core switches list No/Yes the same way).

@@ -12,6 +12,7 @@ class MediaRecordingQuestion_QuestionConfigBuilder
 {
     public const ATTR_MAX_DURATION_SECONDS = 'mrq_max_duration_seconds';
     public const ATTR_ALLOW_RERECORD = 'mrq_allow_rerecord';
+    public const ATTR_MIN_DURATION_SECONDS = 'mrq_min_duration_seconds';
 
     /** Hard upper bound for the duration field (one hour). */
     public const MAX_DURATION_LIMIT_SECONDS = 3600;
@@ -64,6 +65,7 @@ class MediaRecordingQuestion_QuestionConfigBuilder
             ),
             'constraints' => array(
                 'maxDurationSeconds' => $maxDuration,
+                'minDurationSeconds' => self::minDurationSeconds($attributes, $maxDuration),
                 'maxFileSizeMB' => (int) ceil($sizeLimit / 1048576),
                 'maxFileSizeBytes' => $sizeLimit,
                 'allowedMimeTypes' => self::MIME_TYPES[$media],
@@ -75,6 +77,18 @@ class MediaRecordingQuestion_QuestionConfigBuilder
                 'video' => $media === 'video' ? $this->video($preset) : array(),
             ),
         );
+    }
+
+    /**
+     * Minimum duration the author asked for, at most the maximum; 0 for none.
+     * Checked in the browser only: the reported duration is the respondent's.
+     */
+    public static function minDurationSeconds(array $attributes, $maxDuration)
+    {
+        $value = isset($attributes[self::ATTR_MIN_DURATION_SECONDS]) ? trim((string) $attributes[self::ATTR_MIN_DURATION_SECONDS]) : '';
+        $seconds = preg_match('/\A[0-9]{1,5}\z/', $value) ? (int) $value : 0;
+
+        return min($seconds, (int) $maxDuration);
     }
 
     /** Maximum duration the author asked for: their value, else the media default. */

@@ -78,6 +78,29 @@ die Administration am Code, was passiert ist. `Wiederholen` wird nur angeboten,
 wo ein neuer Versuch helfen kann (Verbindungs- oder Serverprobleme); sonst
 nennt die Meldung, was zu tun ist, etwa neu aufnehmen oder die Seite neu laden.
 
+## Die Aufgabe erst nach dem Aufnahmestart zeigen
+
+Wer die Aufgabe vor der Aufnahme sieht, kann eine Antwort vorbereiten oder
+sich eine schreiben lassen und sie vorlesen. Damit die Aufgabe erst erscheint,
+wenn die Aufnahme läuft, setzen Sie sie im Fragetext (Quelltext-Ansicht des
+Editors) in ein Element mit der Klasse `mrq-prompt`:
+
+```html
+<p>Klick auf Start. Deine Aufgabe erscheint, sobald die Aufnahme beginnt.</p>
+<div class="mrq-prompt">
+  <p>Denk an das letzte Mal, als ein Kunde eine Rechnung deutlich zu spät
+  bezahlt hat. Was hast du an dem Tag als Erstes getan?</p>
+</div>
+```
+
+Alles außerhalb des Elements bleibt sichtbar. Die Aufgabe erscheint nach dem
+Countdown 3–2–1 und bleibt danach sichtbar (auch bei einer neuen Aufnahme,
+nach dem Neuladen mit gespeicherter Aufnahme und wenn der Browser nicht
+aufnehmen kann). Kombinieren lässt sich das mit LimeSurveys eigenen
+Funktionen, etwa frühere Antworten in die Aufgabe einsetzen oder sie per
+Gleichung aus einem Pool ziehen. Die Aufgabe steht weiterhin im Quelltext der
+Seite: Das verhindert Vorbereitung, nicht ein Programm, das die Seite ausliest.
+
 ## Technik-Check
 
 Probleme mit der Aufnahme sollen sich zeigen, bevor Teilnehmende Zeit in die
@@ -122,6 +145,7 @@ Beide Editoren zeigen dieselben Einstellungen.
 | --- | --- | --- |
 | Antwort aufnehmen | Aus (Textantwort), Audioaufnahme, Videoaufnahme | Aus (Textantwort) |
 | Maximale Dauer (Sekunden) | die Aufnahme stoppt bei dieser Länge zur Durchsicht; höchstens die Grenze des Servers (meist 300 s) | 120 bei Audio, 180 bei Video |
+| Mindestdauer (Sekunden) | eine kürzere Aufnahme lässt sich nicht speichern; Teilnehmende sehen „Ihre Aufnahme ist kürzer als … Sekunden“ und nehmen erneut auf. Wird nur im Browser geprüft | leer (kein Minimum) |
 | Neu aufnehmen erlauben | `Ersetzen` nach dem Speichern anbieten | an |
 | Qualität | Standard oder Hoch, siehe unten | Standard |
 | Als Technik-Check verwenden, Screen-out-URL | siehe [Technik-Check](#technik-check) | aus, leer |

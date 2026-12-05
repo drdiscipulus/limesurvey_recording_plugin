@@ -203,6 +203,7 @@ async function loadFixture(page, variant = "audiorecording", options = {}) {
     ui: { showStatus: true, showTimer: true, questionLanguage: options.language || "en" },
     constraints: {
       maxDurationSeconds: options.maxDurationSeconds || 120,
+      minDurationSeconds: options.minDurationSeconds || 0,
       maxFileSizeMB: isVideo ? 50 : 10,
       maxFileSizeBytes: options.maxFileSizeBytes || (isVideo ? 52428800 : 10485760),
       allowedMimeTypes: [isVideo ? "video/webm" : "audio/webm"],

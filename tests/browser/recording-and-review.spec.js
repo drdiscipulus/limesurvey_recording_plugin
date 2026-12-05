@@ -423,3 +423,88 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await expect(page.locator('[data-mrq-file-ref]')).toHaveValue('');
   });
 }
+
+test("state changes are announced as mrq:state events without answer data", async ({ page }) => {
+  await routeUpload(page, async () => ({
+    body: {
+      success: true,
+      file_reference: "rec_events_001",
+      file_name: "r001_audio_q.webm",
+      mime_type: "audio/webm",
+      file_size: 10,
+    },
+  }));
+
+  await loadFixture(page, "audiorecording");
+  await page.evaluate(() => {
+    window.__mrqEvents = [];
+    document.addEventListener("mrq:state", (event) => {
+      window.__mrqEvents.push(event.detail);
+    });
+  });
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.locator('[data-mrq-action="upload"]').click();
+  await expect(page.locator("[data-mrq-status]")).toHaveText("Recording saved.");
+
+  const events = await page.evaluate(() => window.__mrqEvents);
+  const states = events.map((detail) => detail.state);
+  for (const state of ["recording", "stopped", "uploading", "upload_success"]) {
+    expect(states).toContain(state);
+  }
+  expect(states.indexOf("recording")).toBeLessThan(states.indexOf("stopped"));
+  const stopped = events.find((detail) => detail.state === "stopped");
+  expect(stopped.previousState).toBe("recording");
+  expect(stopped.durationMs).toBeGreaterThan(0);
+  expect(stopped.questionCode).toBeTruthy();
+  expect(stopped.media).toBe("audio");
+  for (const detail of events) {
+    expect(Object.keys(detail).sort()).toEqual(["durationMs", "media", "previousState", "questionCode", "questionId", "state"]);
+    expect(JSON.stringify(detail)).not.toContain("rec_events_001");
+  }
+});
+
+test("a task marked mrq-prompt stays hidden until the first recording starts", async ({ page }) => {
+  await loadFixture(page, "audiorecording");
+  await page.evaluate(() => {
+    const prompt = document.createElement("div");
+    prompt.className = "mrq-prompt";
+    prompt.textContent = "Describe the last time a customer paid late.";
+    document.querySelector("[data-mrq-root] .mrq__intro").appendChild(prompt);
+  });
+  const prompt = page.locator(".mrq-prompt");
+  await expect(prompt).toBeHidden();
+
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await expect(prompt).toBeVisible();
+
+  // Discarding the take does not hide the task again.
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.locator('[data-mrq-action="delete"]').click();
+  await expect(prompt).toBeVisible();
+});
+
+test("a task marked mrq-prompt is shown at once when a saved answer is restored", async ({ page }) => {
+  await loadFixture(page, "audiorecording", { answerValue: "rec_s1_existing_abc" });
+  await page.evaluate(() => {
+    const prompt = document.createElement("div");
+    prompt.className = "mrq-prompt";
+    prompt.textContent = "Describe the last time a customer paid late.";
+    document.querySelector("[data-mrq-root] .mrq__intro").appendChild(prompt);
+  });
+  await expect(page.locator(".mrq-prompt")).toBeVisible();
+});
+
+test("a take shorter than the minimum duration cannot be saved", async ({ page }) => {
+  await loadFixture(page, "audiorecording", { minDurationSeconds: 30 });
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish" }).click();
+
+  await expect(page.locator(".mrq__notice--sound")).toContainText("shorter than 30 seconds");
+  await expect(page.locator('[data-mrq-action="upload"]')).toBeHidden();
+  await expect(page.locator('[data-mrq-action="delete"]')).toBeVisible();
+});

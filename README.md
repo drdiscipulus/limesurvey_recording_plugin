@@ -104,8 +104,8 @@ The system was developed for and is used at our institute: a Docker stack
 (LimeSurvey, upload service, Traefik) on a small virtual machine with 3 CPU
 cores, 4 GB RAM and 60 GB disk, used by about 20 to 30 survey authors with
 typically one to three recording questions per survey. The previous version
-(1.x) runs there with ongoing studies; 2.0.0 is tested in Docker against
-LimeSurvey 7.12.1, and the switch to 2.0.0 there is still to come.
+(1.x) runs there with ongoing studies; 2.1.0 is tested in Docker against
+LimeSurvey 7.12.1 and 7.13.0, and the switch to 2.x there is still to come.
 Researchers get their recordings directly in LimeSurvey, on the Recordings
 page with their LimeSurvey permissions, without any extra tool. Details:
 [Reference Deployment](docs/admin/compatibility.md#reference-deployment).

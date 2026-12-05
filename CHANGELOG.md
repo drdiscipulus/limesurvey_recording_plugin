@@ -5,6 +5,30 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
+## 2.1.0 - 2026-12-04
+
+### Added
+
+- The recorder announces every state change as a bubbling `mrq:state` DOM
+  event (question ID and code, medium, state, previous state, recorded
+  duration; no media, references or participant data), so other scripts on
+  the survey page, such as an interaction logger, can record the recording
+  timeline. See [Architecture](docs/developer/architecture.md#6-browser-modules).
+- A task marked with class `mrq-prompt` in the question text stays hidden
+  until the first recording starts, so respondents meet it while recording
+  (see the guide for survey authors).
+- Question setting **Min duration (seconds)**: a shorter take cannot be
+  saved and respondents are asked to record a longer answer (checked in the
+  browser).
+- `scripts/test-integration.ps1` takes `-LimeSurveyImage` and `-Project` to
+  run the integration tests against another LimeSurvey 7 image in a separate
+  stack; it also passes the upload port to the tests, so `-Port` works.
+
+### Tested
+
+- LimeSurvey 7.13.0 (`martialblog/limesurvey:7.13.0-261130-apache`): the
+  full integration test passes.
+
 ## 2.0.0 - 2026-12-02
 
 Version 2.0.0 follows 1.2.0. It includes all changes made in the 1.3.0
