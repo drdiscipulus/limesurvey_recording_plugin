@@ -70,7 +70,19 @@ async function login(browser, user = 'admin', password = adminPassword, contextO
   return {context, page};
 }
 
+/**
+ * Click a recorder button like a respondent: a button that has just appeared
+ * ignores pointer clicks for a moment (touch safety, issue #2), so wait
+ * until it accepts them.
+ */
+async function clickAction(page, action) {
+  const button = page.locator(`[data-mrq-action=${action}]`);
+  await button.waitFor({ state: 'visible' });
+  await page.waitForFunction((element) => !element.hasAttribute('data-mrq-arming'), await button.elementHandle());
+  await button.click();
+}
+
 module.exports = {
   base, uploadUrl, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY,
-  docker, fixture, mediarecording, recordingMetadata, login,
+  docker, fixture, mediarecording, recordingMetadata, login, clickAction,
 };

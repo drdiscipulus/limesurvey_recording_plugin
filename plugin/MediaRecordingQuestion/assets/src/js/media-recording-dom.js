@@ -21,6 +21,7 @@
     title: "[data-mrq-title]",
     instruction: ".mrq__instruction",
     actions: "[data-mrq-actions]",
+    dangerActions: "[data-mrq-danger-actions]",
     audioPreview: "[data-mrq-audio-preview]",
     videoLive: "[data-mrq-video-live]",
     videoRecorded: "[data-mrq-video-recorded]",
@@ -98,6 +99,7 @@
       title: shell.querySelector(SELECTORS.title),
       instruction: shell.querySelector(SELECTORS.instruction),
       actions: shell.querySelector(SELECTORS.actions),
+      dangerActions: shell.querySelector(SELECTORS.dangerActions),
       audioPreview: shell.querySelector(SELECTORS.audioPreview),
       videoLive: shell.querySelector(SELECTORS.videoLive),
       videoRecorded: shell.querySelector(SELECTORS.videoRecorded),
@@ -112,14 +114,18 @@
     return buttons;
   }
 
-  /** Hidden notice box placed directly above the action buttons. */
+  /**
+   * Hidden notice box placed directly below the action buttons. Below, not
+   * above: a notice that appears or disappears must not move the buttons
+   * under the respondent's finger (issue #2).
+   */
   function createNotice(shell, actions, className, role) {
     var notice = document.createElement("div");
     notice.className = "mrq__notice" + (className ? " " + className : "");
     notice.setAttribute("role", role);
     notice.hidden = true;
     if (actions) {
-      actions.insertAdjacentElement("beforebegin", notice);
+      actions.insertAdjacentElement("afterend", notice);
     } else {
       shell.appendChild(notice);
     }

@@ -63,27 +63,90 @@
   min-height: 1.5rem;
 }
 
+/*
+ * Action buttons, laid out for touch screens (GitHub issue #2).
+ *
+ * Primary row: two fixed cells. Slot 1 holds Start, Pause, Resume or
+ * Preview, slot 2 holds Finish, Save or Replace; no state shows two buttons
+ * of one slot, so hidden buttons never let another one slide into their
+ * cell. The row keeps its height while empty (during device preparation or
+ * an upload), so the danger row below never moves up into it.
+ *
+ * Danger row: Cancel, Discard or Delete, below a divider, muted, in the
+ * left cell only. Finish and Save sit in the right cell, so even when text
+ * above the buttons changes height, a destructive button never lands under
+ * a finger that just pressed Finish or Save.
+ */
 .media-recording-question .mrq__actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
   align-items: stretch;
-  gap: 8px;
+  gap: 12px;
   width: 376px;
   max-width: 100%;
+}
+
+.media-recording-question .mrq__action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.media-recording-question .mrq__action-row--primary {
+  min-height: 44px;
+}
+
+.media-recording-question .mrq__action-row--danger {
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+  padding-top: 12px;
+}
+
+.media-recording-question .mrq__button--start,
+.media-recording-question .mrq__button--pause,
+.media-recording-question .mrq__button--resume,
+.media-recording-question .mrq__button--play-preview,
+.media-recording-question .mrq__button--danger {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.media-recording-question .mrq__button--stop,
+.media-recording-question .mrq__button--upload,
+.media-recording-question .mrq__button--rerecord {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+/* Touch targets: 44 px high, no double-tap zoom delay, no text selection
+   or callout on a long press. */
+.media-recording-question .mrq__actions .mrq__button,
+.media-recording-question .mrq__confirm-button {
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .media-recording-question .mrq__actions .mrq__button {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
   margin: 0;
   padding-inline: 4px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* Keep the longest German labels ("Wiederholen") on one line on phones. */
+/* Destructive actions stay available but do not compete with the
+   forward actions: danger-coloured text on a plain background. */
+.media-recording-question .mrq__actions .mrq__button--danger:not(:hover):not(:focus-visible) {
+  background: transparent;
+  border-color: var(--bs-border-color, #dee2e6);
+  color: var(--bs-danger-text-emphasis, #b02a37);
+}
+
+/* Keep the longest German labels ("Fortsetzen") on one line on phones. */
 @media (max-width: 420px) {
   .media-recording-question .mrq__actions .mrq__button {
     font-size: 0.9375rem;
@@ -91,6 +154,40 @@
   }
 }
 
+/* In-page confirmation for Discard and Delete (media-recording-touch-safety.js). */
+.media-recording-question .mrq__confirm {
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: var(--bs-border-radius-lg, 0.5rem);
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+}
+
+.media-recording-question .mrq__confirm::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.media-recording-question .mrq__confirm-message {
+  margin: 0 0 1rem;
+  line-height: 1.5;
+}
+
+.media-recording-question .mrq__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.media-recording-question .mrq__confirm-button {
+  flex: 1 1 8rem;
+}
+
+/* Yes is disabled for a moment after the dialog opens; make that visible. */
+.media-recording-question .mrq__confirm-button:disabled {
+  opacity: 0.45;
+}
 
 .media-recording-question .mrq__playback {
   display: flex;

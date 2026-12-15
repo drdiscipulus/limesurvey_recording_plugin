@@ -7,6 +7,8 @@ const {
   routeUpload,
   useSurveyOrigin,
   uploadBodyText,
+  answerConfirm,
+  confirmDialog,
 } = require("./support/recorder-fixture");
 
 test("same-page re-record chains the newly returned signed reference", async ({ page }) => {
@@ -107,18 +109,18 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await loadFixture(page, variant);
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
-    page.once('dialog', dialog => dialog.dismiss());
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await answerConfirm(page, 'keep');
     await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'recording');
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await answerConfirm(page, 'yes');
     await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'ready');
     await expect(page.locator('[data-mrq-file-ref]')).toHaveValue('');
     await expect(page.locator('[data-mrq-timer]')).toBeHidden();
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await answerConfirm(page, 'yes');
     await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'ready');
     expect(uploads).toBe(0);
 
@@ -126,8 +128,8 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await loadFixture(page, variant, { answerValue: previousReference });
     await page.getByRole('button', { name: 'Replace', exact: true }).click();
     await page.getByRole('button', { name: 'Start', exact: true }).click();
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await answerConfirm(page, 'yes');
     await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'ready');
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
     await expect(page.locator('[data-mrq-file-ref]')).toHaveValue(previousReference);
@@ -163,15 +165,15 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await expect(page.getByRole('button',{name:'Replace',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Preview',exact:true}).click();
     await expect(page.getByRole('button',{name:'Delete',exact:true})).toBeVisible();
-    page.once('dialog',d=>d.dismiss());
     await page.getByRole('button',{name:'Delete',exact:true}).click();
+    await answerConfirm(page, 'keep');
     expect(deletes).toBe(0);
-    page.once('dialog',d=>d.accept());
     await page.getByRole('button',{name:'Delete',exact:true}).click();
+    await answerConfirm(page, 'yes');
     await expect(page.locator('[data-mrq-status]')).toHaveText('Deletion could not be confirmed. Please retry Delete.');
     await expect(page.locator('[data-mrq-file-ref]')).toHaveValue(reference);
-    page.once('dialog',d=>d.accept());
     await page.getByRole('button',{name:'Delete',exact:true}).click();
+    await answerConfirm(page, 'yes');
     await expect(page.getByRole('button',{name:'Start',exact:true})).toBeVisible();
     await expect(page.locator('[data-mrq-file-ref]')).toHaveValue('');
     expect(deletes).toBe(2);
@@ -187,10 +189,10 @@ test('German deletion labels are intact', async ({page}) => {
   await loadFixture(page, 'audiorecording', {answerValue:'rec_s1_previous_valid_signature'});
   await page.evaluate(() => Object.values(window.MediaRecordingQuestion.controllers)[0].applyLanguage('de'));
   await expect(page.getByRole('button', {name:'Löschen', exact:true})).toBeVisible();
-  page.once('dialog', async dialog => {
-    expect(dialog.message()).toContain('löschen?');
-    expect(dialog.message()).toContain('rückgängig');
-    await dialog.dismiss();
-  });
   await page.getByRole('button', {name:'Löschen', exact:true}).click();
+  await expect(confirmDialog(page)).toContainText('löschen?');
+  await expect(confirmDialog(page)).toContainText('rückgängig');
+  await expect(confirmDialog(page).locator('[data-mrq-confirm=yes]')).toHaveText('Löschen');
+  await answerConfirm(page, 'keep');
+  await expect(page.locator('[data-mrq-file-ref]')).toHaveValue('rec_s1_previous_valid_signature');
 });

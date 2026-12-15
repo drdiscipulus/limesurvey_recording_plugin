@@ -250,6 +250,10 @@ async function loadFixture(page, variant = "audiorecording", options = {}) {
   `);
 
   if (!options.realMedia) { await installMediaMocks(page, options.mediaMocks || {}); }
+  // Most tests click as fast as a script can; the touch-safety tests pass
+  // options.timing to keep the real delays (media-recording-touch-safety.js).
+  await page.evaluate((timing) => { window.MediaRecordingQuestionTiming = timing; },
+    options.timing || { armingDelayMs: 0, confirmDelayMs: 0 });
   await page.addStyleTag({ path: questionCss });
   for (const script of frontendScripts) {
     await page.addScriptTag({ path: script });
@@ -306,9 +310,20 @@ async function recordTake(page, holdMs = 300) {
   await expect(page.locator("[data-mrq-root]")).toHaveAttribute("data-mrq-state", "stopped");
 }
 
+/** The open in-page Discard/Delete confirmation (there is at most one). */
+function confirmDialog(page) {
+  return page.locator("dialog.mrq__confirm[open]");
+}
+
+/** Answer the in-page confirmation: "yes" confirms, "keep" cancels. */
+async function answerConfirm(page, choice) {
+  await confirmDialog(page).locator(`[data-mrq-confirm=${choice}]`).click();
+  await expect(confirmDialog(page)).toHaveCount(0);
+}
+
 async function discardTake(page) {
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await answerConfirm(page, "yes");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
 }
 
@@ -322,4 +337,6 @@ module.exports = {
   useSurveyOrigin,
   recordTake,
   discardTake,
+  confirmDialog,
+  answerConfirm,
 };

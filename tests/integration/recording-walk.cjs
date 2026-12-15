@@ -8,7 +8,7 @@
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { base, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY } = require('./support.cjs');
+const { base, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY, clickAction } = require('./support.cjs');
 
 const mode = process.argv[2] || 'baseline';
 
@@ -38,24 +38,24 @@ const mode = process.argv[2] || 'baseline';
       await page.locator('#ls-button-submit').click();
       await page.waitForLoadState('networkidle');
       for (let i = 0; i < 2; i++) {
-        await page.locator('[data-mrq-action=start]').click();
+        await clickAction(page, 'start');
         await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'countdown');
         await expect(page.locator('[data-mrq-timer]')).toBeHidden();
         await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'recording');
         await page.waitForTimeout(1300);
         const uploaded = page.waitForResponse(r => r.url().includes('/api/v1/recordings') && r.request().method() === 'POST');
-        await page.locator('[data-mrq-action=stop]').click();
+        await clickAction(page, 'stop');
         await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'stopped');
         await expect(page.locator('[data-mrq-answer-field]')).toHaveValue('');
         const media = page.locator(i === 0 ? '[data-mrq-audio-preview]' : '[data-mrq-video-recorded]');
         await expect(media).toHaveAttribute('preload', 'none');
         for (let replay = 0; replay < 2; replay++) {
-          await page.locator('[data-mrq-action=play-preview]').click();
+          await clickAction(page, 'play-preview');
           await expect.poll(() => media.evaluate(node => node.ended)).toBe(true);
           assert.equal(await media.evaluate(node => node.error), null);
           await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'stopped');
         }
-        await page.locator('[data-mrq-action=upload]').click();
+        await clickAction(page, 'upload');
         const response = await uploaded;
         console.log('Upload', response.status(), await response.text());
         assert.equal(response.status(), 201);

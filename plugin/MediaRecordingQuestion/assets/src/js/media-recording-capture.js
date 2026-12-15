@@ -29,10 +29,18 @@
   // ---------------------------------------------------------------------------
 
   proto.handleActionClick = function (event) {
-    var method = ACTION_METHODS[event.currentTarget.getAttribute("data-mrq-action")];
-    if (!this.destroyed && method) {
-      this[method]();
+    var action = event.currentTarget.getAttribute("data-mrq-action");
+    var method = ACTION_METHODS[action];
+    if (this.destroyed || !method) {
+      return;
     }
+    // A tap that arrives right after the button appeared is most likely the
+    // second tap of a double tap meant for the previous button (issue #2).
+    if (this.arming.rejects(action, event)) {
+      debugLog("info", this.config, "Ignored a tap on a button that had just appeared: " + action);
+      return;
+    }
+    this[method]();
   };
 
   proto.start = async function () {
@@ -207,6 +215,8 @@
 
     this.storeTake();
     if (this.preparedUpload.size > this.config.constraints.maxFileSizeBytes) {
+      // Saving again cannot help; the respondent discards and records anew.
+      this.uploadRetryable = false;
       this.transitionTo(STATES.UPLOAD_ERROR, { statusKey: "status_recording_too_large" });
       return;
     }

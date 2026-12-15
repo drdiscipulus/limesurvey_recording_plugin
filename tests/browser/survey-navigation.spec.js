@@ -7,6 +7,7 @@ const {
   loadFixture,
   routeUpload,
   useSurveyOrigin,
+  answerConfirm,
 } = require("./support/recorder-fixture");
 
 test("a saved recording hides LimeSurvey's stale mandatory error and restores it after deletion", async ({ page }) => {
@@ -33,8 +34,8 @@ test("a saved recording hides LimeSurvey's stale mandatory error and restores it
   await expect(page.locator("[data-mrq-status]")).toHaveText("Recording saved.");
   await expect(notice).toBeHidden();
   await expect(question).not.toHaveClass(/input-error/);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await answerConfirm(page, "yes");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
   await expect(notice).toBeVisible();
   await expect(question).toHaveClass(/input-error/);
@@ -66,8 +67,8 @@ test('navigation is never disabled by the plugin, but active optional recordings
   await expect(next).toBeEnabled();
   await next.click();
   expect(await page.evaluate(()=>window.__submitted)).toBe(false);
-  page.once('dialog',d=>d.accept());
   await page.getByRole('button',{name:'Discard',exact:true}).click();
+  await answerConfirm(page, 'yes');
   await next.click();
   expect(await page.evaluate(()=>window.__submitted)).toBe(true);
   await loadFixture(page,'audiorecording');
