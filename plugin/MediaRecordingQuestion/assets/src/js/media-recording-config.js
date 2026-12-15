@@ -113,6 +113,7 @@
           pick(constraints.maxFileSizeMB, dom.maxFileSizeMb), Math.round(DEFAULTS.maxFileSizeBytes / (1024 * 1024))
         ),
         maxFileSizeBytes: toInteger(pick(constraints.maxFileSizeBytes, dom.maxFileSizeBytes), DEFAULTS.maxFileSizeBytes),
+        minDurationSeconds: Math.max(0, toInteger(constraints.minDurationSeconds, 0)),
         allowedMimeTypes: toMimeTypeList(pick(constraints.allowedMimeTypes, dom.allowedMimeTypes)),
       },
       media: {

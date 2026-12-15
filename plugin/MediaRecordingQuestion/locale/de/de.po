@@ -114,6 +114,12 @@ msgstr "Audioaufnahme"
 msgid "Video recording"
 msgstr "Videoaufnahme"
 
+msgid "Min duration (seconds)"
+msgstr "Mindestdauer (Sekunden)"
+
+msgid "Takes shorter than this cannot be saved; respondents are asked to record a longer answer. Empty: no minimum. At most the maximum duration."
+msgstr "Kürzere Aufnahmen lassen sich nicht speichern; Teilnehmende werden gebeten, eine längere Antwort aufzunehmen. Leer: kein Minimum. Höchstens die maximale Dauer."
+
 msgid "Max duration (seconds)"
 msgstr "Maximale Dauer (Sekunden)"
 

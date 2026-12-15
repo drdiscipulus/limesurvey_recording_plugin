@@ -1,6 +1,6 @@
 # Compatibility Matrix
 
-Versions for release 2.0.0. "CI" means the GitHub Actions workflow
+Versions for release 2.1.0. "CI" means the GitHub Actions workflow
 (`.github/workflows/ci.yml`) runs on every change; "integration test" means
 the run of `scripts/test-integration.ps1` against a real LimeSurvey stack
 before the release (see [Testing](../developer/testing.md#integration-tests)).
@@ -9,7 +9,7 @@ before the release (see [Testing](../developer/testing.md#integration-tests)).
 
 | Component | Supported | Tested |
 | --- | --- | --- |
-| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. |
+| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. 7.13.0: the full integration test passed on `martialblog/limesurvey:7.13.0-261130-apache` (2026-12-04, `-LimeSurveyImage`). |
 | PHP for the plugin (LimeSurvey's PHP) | 8.2 or newer, with `curl` | unit tests in CI on PHP 8.2 and 8.5; integration test on PHP 8.4 (LimeSurvey image) |
 | PHP for the upload service, Docker | 8.5 (`php:8.5-apache`, Debian 13) | CI: unit tests, HTTP API tests and image build |
 | PHP for the upload service, without Docker | 8.2 or newer | not tested in CI |
@@ -18,7 +18,7 @@ before the release (see [Testing](../developer/testing.md#integration-tests)).
 | Docker | Docker Engine with the Compose plugin (`docker compose`) | the Compose examples are validated with `docker compose config` in CI (GitHub `ubuntu-24.04` runner) |
 | Reverse proxy | Traefik (Docker examples); Apache 2.4 or nginx (examples without Docker) | the Traefik labels and the examples without Docker are not tested in CI |
 
-LimeSurvey 6 is not supported by 2.0.0. The last release for LimeSurvey 6 was
+LimeSurvey 6 is not supported by 2.x. The last release for LimeSurvey 6 was
 1.2.0; the 1.x releases are not published in this repository. Other LimeSurvey 7 releases are listed here only after the integration
 tests pass on them; how to move to a newer LimeSurvey is described in
 [Updating](upgrade.md#updating-limesurvey).
@@ -81,9 +81,9 @@ requirement:
   surveys typically have one to three recording questions. At this level the
   system works well.
 - **Versions.** The previous version (1.x) runs there in production with
-  ongoing studies. Version 2.0.0 is tested in Docker against LimeSurvey 7.12.1
+  ongoing studies. Version 2.1.0 is tested in Docker against LimeSurvey 7.12.1 and 7.13.0
   (see [Testing](../developer/testing.md#integration-tests)); the switch to
-  2.0.0 on that machine is still to come.
+  2.x on that machine is still to come.
 - **Access to recordings.** Researchers open the recordings directly in
   LimeSurvey, on the survey's Recordings page, with their LimeSurvey
   permissions. No extra tool, account or file share is needed.

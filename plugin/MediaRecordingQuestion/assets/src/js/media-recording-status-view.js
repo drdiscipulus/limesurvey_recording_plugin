@@ -116,7 +116,8 @@
     if (!this.soundWarning) {
       this.soundWarning = Dom.createNotice(this.root, this.elements.actions, "mrq__notice--sound", "status");
     }
-    this.soundWarning.textContent = this.translate(key, { seconds: this.technicalCheck.minDurationSeconds });
+    var seconds = key === "take_too_short" ? this.config.constraints.minDurationSeconds : this.technicalCheck.minDurationSeconds;
+    this.soundWarning.textContent = this.translate(key, { seconds: seconds });
     this.soundWarning.hidden = false;
   };
 

@@ -233,3 +233,9 @@
   border-radius: calc(var(--bs-border-radius, 0.375rem) - 1px);
   width: 100%;
 }
+
+/* A task marked with class "mrq-prompt" in the question text appears only
+   when the first recording starts (media-recording-question.js). */
+.media-recording-question:not(.mrq-prompt-open) .mrq-prompt {
+  display: none;
+}

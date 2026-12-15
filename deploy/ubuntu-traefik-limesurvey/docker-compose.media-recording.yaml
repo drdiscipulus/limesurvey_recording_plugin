@@ -12,7 +12,7 @@ services:
       - ./recording-state:/recording-state
 
   media-recording-upload:
-    image: limesurvey-media-recording-upload:2.0.0
+    image: limesurvey-media-recording-upload:2.1.0
     build:
       context: ${MEDIA_RECORDING_PROJECT_ROOT:?Set MEDIA_RECORDING_PROJECT_ROOT}/upload-service/php
       dockerfile: Dockerfile
@@ -55,7 +55,7 @@ services:
       - "traefik.http.services.media-recording-upload.loadbalancer.server.port=80"
 
   recordings-cleanup:
-    image: limesurvey-media-recording-upload:2.0.0
+    image: limesurvey-media-recording-upload:2.1.0
     container_name: recordings-cleanup
     depends_on:
       - media-recording-upload

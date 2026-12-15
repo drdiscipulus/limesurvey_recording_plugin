@@ -59,7 +59,7 @@ services:
       - limesurvey-config:/var/www/html/application/config
 
   upload-service:
-    image: limesurvey-media-recording-upload:2.0.0
+    image: limesurvey-media-recording-upload:2.1.0
     build:
       context: ../../upload-service/php
       dockerfile: Dockerfile
@@ -86,7 +86,7 @@ services:
       - ./data/recording-state:/recording-state
 
   recordings-cleanup:
-    image: limesurvey-media-recording-upload:2.0.0
+    image: limesurvey-media-recording-upload:2.1.0
     depends_on:
       - upload-service
     restart: unless-stopped

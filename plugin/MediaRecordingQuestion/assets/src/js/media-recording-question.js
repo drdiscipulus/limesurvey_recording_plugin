@@ -191,6 +191,7 @@
     if (!this.isSupported) {
       debugLog("warn", this.config, "Recording support is not available in this browser.");
       this.root.classList.add("mrq--unsupported");
+      this.revealPrompt();
       this.transitionTo(STATES.READY, { statusKey: "status_not_supported" });
       this.reportTechnicalFailure("NOT_SUPPORTED");
       return;
@@ -198,6 +199,7 @@
     if (!this.hasAnswerFieldBinding) {
       debugLog("warn", this.config, "Could not bind to the LimeSurvey answer field.", { shellRoot: this.root });
       this.root.classList.add("mrq--binding-error");
+      this.revealPrompt();
       this.transitionTo(STATES.READY, { statusKey: "status_binding_error" });
       this.setAllButtonsDisabled();
       return;
@@ -354,6 +356,7 @@
       this.previewAttempt += 1;
     }
     this.hideNotice();
+    var previousState = this.state;
     this.state = nextState;
     if (StateRules.isTerminal(nextState)) {
       this.previousTerminalState = nextState;
@@ -362,6 +365,8 @@
     this.root.setAttribute("data-mrq-state", nextState);
     this.root.setAttribute("data-mrq-valid", this.isQuestionValid() ? "1" : "0");
     this.updateRootStateClass(nextState);
+    this.announceState(previousState, nextState);
+    this.updatePromptVisibility(nextState);
     Dom.setNativeMandatoryResolved(this.root, Boolean(this.getStoredFileReference()));
     this.updateSoundWarning();
     this.applyButtonState();
@@ -378,6 +383,53 @@
     if (nextState === STATES.READY || nextState === STATES.IDLE) {
       this.mode.clearLivePreview(this.elements);
     }
+  };
+
+  // States before the first take has started: a prompt marked with
+  // class "mrq-prompt" stays hidden in them.
+  var PROMPT_HIDDEN_STATES = [STATES.IDLE, STATES.READY, STATES.REQUESTING_PERMISSION, STATES.PREPARING, STATES.COUNTDOWN];
+
+  /*
+   * Elements with class "mrq-prompt" in the question text are hidden by CSS
+   * until the first recording starts, so respondents meet the task while
+   * recording and cannot prepare an answer (or have it prepared) beforehand.
+   * Once shown it stays shown: for re-recordings, after a reload with a saved
+   * answer and when the browser cannot record at all.
+   */
+  proto.updatePromptVisibility = function (state) {
+    if (!this.promptShown && PROMPT_HIDDEN_STATES.indexOf(state) === -1) {
+      this.revealPrompt();
+    }
+  };
+
+  proto.revealPrompt = function () {
+    this.promptShown = true;
+    this.questionRoot.classList.add("mrq-prompt-open");
+  };
+
+  /*
+   * Announces every state change as a bubbling "mrq:state" DOM event, so other
+   * scripts on the survey page (for example an interaction logger) can record
+   * the recording timeline without depending on the controller's internals.
+   * The detail carries no media, file references or participant data.
+   */
+  proto.announceState = function (previousState, state) {
+    // Repeated transitions into the same state (countdown ticks) are not news.
+    if (previousState === state || typeof window.CustomEvent !== "function") {
+      return;
+    }
+    var config = this.config || {};
+    this.root.dispatchEvent(new window.CustomEvent("mrq:state", {
+      bubbles: true,
+      detail: {
+        questionId: String(config.questionId || ""),
+        questionCode: String(config.questionCode || ""),
+        media: config.variant === "videorecording" ? "video" : "audio",
+        state: state,
+        previousState: previousState || "",
+        durationMs: Math.round(this.getElapsedDurationMs() || 0),
+      },
+    }));
   };
 
   proto.updateRootStateClass = function (state) {

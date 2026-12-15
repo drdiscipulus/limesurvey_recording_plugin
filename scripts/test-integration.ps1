@@ -4,15 +4,21 @@ param(
     [int] $Port = 8187,
     [string] $DockerContext = '',
     [switch] $Fresh,
-    [switch] $UsePackages
+    [switch] $UsePackages,
+    # Another LimeSurvey 7 image (e.g. a newer release before it becomes the pin)
+    # and a separate project name, so its volumes never mix with the default stack.
+    [string] $LimeSurveyImage = 'martialblog/limesurvey:7.12.1-261125-apache',
+    [string] $Project = 'mrq-quality-ls7'
 )
 # Runs the plugin against a real, disposable LimeSurvey 7 stack (project
 # mrq-quality-ls7): installs the plugin, walks a fixture survey in a
 # browser and audits the stored responses, metadata and media.
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$limesurveyImage = 'martialblog/limesurvey:7.12.1-261125-apache'
-$project = 'mrq-quality-ls7'
+if ($LimeSurveyImage -notmatch '^martialblog/limesurvey:7[\w.-]*$') { throw 'Use a martialblog/limesurvey:7 image.' }
+if ($Project -notmatch '^mrq-[a-z0-9-]+$') { throw 'Use a project name starting with mrq-.' }
+$limesurveyImage = $LimeSurveyImage
+$project = $Project
 $secret = 'local-ls7-only-synthetic-signing-secret-2026'
 if ($Port -lt 1024 -or $Port -gt 65534) { throw 'Use a localhost port between 1024 and 65534.' }
 $base = "http://localhost:$Port"
@@ -108,6 +114,7 @@ try {
     Wait-LimeSurvey
 
     $env:MRQ_TEST_URL = $base
+    $env:MRQ_UPLOAD_URL = "http://127.0.0.1:$uploadPort"
     $env:MRQ_TEST_COMPOSE_ARGS = ConvertTo-Json -InputObject @($composeArgs) -Compress
     $env:LIMESURVEY_ADMIN_PASSWORD = 'ls7-local-admin'
     Invoke-Checked 'node' @('tests/integration/recording-walk.cjs', 'admin')
