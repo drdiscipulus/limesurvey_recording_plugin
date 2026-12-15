@@ -238,7 +238,7 @@ for (const variant of ["audiorecording", "videorecording"]) {
   test(`${variant}: Finish and Save neither move the recorder nor scroll the page on a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await routeUpload(page, async () => ({ body: SAVED_BODY }));
-    await loadFixture(page, variant, { mediaMocks: { audioLevel: 0.3 } });
+    await loadFixture(page, variant, { mediaMocks: { audioLevel: 0.3, cameraSize: { width: 720, height: 1280 } } });
     // A long page scrolled so the recorder sits low on the screen, as in a survey.
     await page.evaluate(() => {
       document.body.insertAdjacentHTML("beforeend", '<div style="height: 2000px"></div>');
@@ -247,6 +247,9 @@ for (const variant of ["audiorecording", "videorecording"]) {
     await button(page, "start").click();
     await expect(root(page)).toHaveAttribute("data-mrq-state", "recording", { timeout: 10000 });
     await expect(page.locator(".mrq__level")).toBeVisible();
+    // Bring the buttons into view first: Playwright scrolls a button it clicks
+    // into view, which would show up as a page scroll.
+    await page.locator(".mrq__action-row--danger").evaluate((row) => row.scrollIntoView({ block: "end" }));
     const recording = await recorderLayout(page);
 
     await button(page, "stop").click();
@@ -259,12 +262,42 @@ for (const variant of ["audiorecording", "videorecording"]) {
   });
 }
 
-test("live camera and recorded take share one box size", async ({ page }) => {
-  await loadFixture(page, "videorecording");
-  const size = (selector) => page.locator(selector).evaluate((element) => {
-    const style = getComputedStyle(element);
-    return `${style.aspectRatio} ${style.objectFit}`;
+test("video box takes the portrait camera's shape and keeps it after Finish and Save", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await routeUpload(page, async () => ({ body: SAVED_BODY }));
+  await loadFixture(page, "videorecording", { mediaMocks: { cameraSize: { width: 720, height: 1280 } } });
+  const rect = (selector) => page.locator(selector).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return { top: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height) };
   });
-  expect(await size("[data-mrq-video-live]")).toBe("4 / 3 contain");
-  expect(await size("[data-mrq-video-recorded]")).toBe("4 / 3 contain");
+
+  await button(page, "start").click();
+  await expect(root(page)).toHaveAttribute("data-mrq-state", "recording", { timeout: 10000 });
+  const live = await rect("[data-mrq-video-live]");
+  // Portrait 9:16, so the camera image fills the box instead of a small picture in a black landscape box.
+  expect(Math.abs(live.width / live.height - 720 / 1280)).toBeLessThan(0.01);
+  // At most half the screen height, so the buttons stay in view.
+  expect(live.height).toBeLessThanOrEqual(Math.ceil(852 * 0.5));
+
+  await button(page, "stop").click();
+  await expect(root(page)).toHaveAttribute("data-mrq-state", "stopped");
+  const recorded = await rect("[data-mrq-video-recorded]");
+  for (const key of ["top", "width", "height"]) {
+    expect(Math.abs(recorded[key] - live[key]), `recorded ${key}`).toBeLessThanOrEqual(2);
+  }
+
+  await button(page, "upload").click();
+  await expect(root(page)).toHaveAttribute("data-mrq-state", "upload_success");
+  const saved = await rect("[data-mrq-video-recorded]");
+  for (const key of ["top", "width", "height"]) {
+    expect(Math.abs(saved[key] - live[key]), `saved ${key}`).toBeLessThanOrEqual(2);
+  }
+});
+
+test("a landscape camera keeps a landscape box on a wide screen", async ({ page }) => {
+  await loadFixture(page, "videorecording", { mediaMocks: { cameraSize: { width: 1280, height: 720 } } });
+  await button(page, "start").click();
+  await expect(root(page)).toHaveAttribute("data-mrq-state", "recording", { timeout: 10000 });
+  const box = await page.locator("[data-mrq-video-live]").boundingBox();
+  expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);
 });

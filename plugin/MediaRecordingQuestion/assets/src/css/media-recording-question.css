@@ -331,18 +331,33 @@
 }
 
 /*
- * Live camera and recorded take share one fixed box. Without it the box
- * follows each element's own size: the live stream (often portrait on
- * phones) and the recorded video (300 x 150 until its metadata loads) differ,
- * so the page jumped when Finish swapped them (issue #2).
+ * Live camera and recorded take share one box with the camera's shape.
+ * --mrq-video-ratio (width / height) is set from the live camera (see
+ * followCameraShape) and kept after Finish. Without it the box followed each
+ * element's own size: the recorded video is 300 x 150 until its metadata
+ * loads, so the page jumped when Finish swapped them (issue #2). The width is
+ * capped so a portrait box stays within half the screen height and the
+ * buttons below stay in view on phones.
  */
+.media-recording-question .mrq__preview {
+  --mrq-video-ratio: 1.3333;
+}
+
+@media (orientation: portrait) {
+  .media-recording-question .mrq__preview {
+    --mrq-video-ratio: 0.75;
+  }
+}
+
 .media-recording-question .mrq__media--video-live,
 .media-recording-question .mrq__media--video-recorded {
   border-radius: calc(var(--bs-border-radius, 0.375rem) - 1px);
-  width: 100%;
+  display: block;
+  width: min(100%, calc(50vh * var(--mrq-video-ratio)));
   height: auto;
-  aspect-ratio: 4 / 3;
-  max-height: 70vh;
+  aspect-ratio: var(--mrq-video-ratio);
+  max-width: 100%;
+  margin: 0 auto;
   object-fit: contain;
   background: #000;
 }

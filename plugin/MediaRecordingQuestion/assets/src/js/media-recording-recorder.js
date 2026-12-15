@@ -404,6 +404,30 @@
 
       elements.videoLive.srcObject = stream;
       elements.videoLive.hidden = false;
+      this.followCameraShape(elements);
+    },
+    /*
+     * The video box takes the camera's shape (portrait on phones) from the
+     * live element and keeps it after Finish: the recorded take has the same
+     * shape, and its own size is only 300 x 150 until it loads, so measuring
+     * it would make the box jump (issue #2).
+     */
+    followCameraShape: function (elements) {
+      var live = elements.videoLive;
+      var box = elements.preview;
+      if (!live || !box || live.__mrqFollowsShape) {
+        return;
+      }
+      var update = function () {
+        if (live.videoWidth > 0 && live.videoHeight > 0) {
+          box.style.setProperty("--mrq-video-ratio", (live.videoWidth / live.videoHeight).toFixed(4));
+        }
+      };
+      live.__mrqFollowsShape = true;
+      live.addEventListener("loadedmetadata", update);
+      // Fires when the phone is turned and the camera changes orientation.
+      live.addEventListener("resize", update);
+      update();
     },
     clearLivePreview: function (elements) {
       if (!elements.videoLive) {
