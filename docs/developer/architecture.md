@@ -243,7 +243,9 @@ Lifecycle:
   its cell; no state shows two actions of one cell) and a danger row below a
   divider for the three destructive actions, in the left cell, away from
   Finish and Save. The primary row keeps its height when empty, and notices
-  are placed below the buttons, so neither moves them. `touch-safety` ignores
+  are placed below the buttons, so neither moves them. Above the buttons,
+  live camera and recorded take share one 4:3 box, video questions reserve
+  the playback bar's row, and the level meter keeps its row once shown. `touch-safety` ignores
   pointer clicks (`event.detail > 0`) on a button for 400 ms after it became
   usable or changed its label; keyboard clicks (`detail === 0`) are never
   delayed. Discard and Delete confirm in an in-page `<dialog>` (Yes disabled

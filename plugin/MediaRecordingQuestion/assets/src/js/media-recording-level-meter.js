@@ -151,11 +151,11 @@
   LevelMeter.prototype.tick = function () {
     var peak = this.monitor ? this.monitor.sample() : null;
     if (peak === null) {
-      this.element.hidden = true;
+      this.setShown(false);
       return;
     }
     var width = Math.max(0, Math.min(100, ((toDbfs(peak) - METER_FLOOR_DBFS) / -METER_FLOOR_DBFS) * 100));
-    this.element.hidden = false;
+    this.setShown(true);
     this.element.querySelector(".mrq__level-bar").style.width = width.toFixed(0) + "%";
 
     if (!this.measuring) {
@@ -173,8 +173,7 @@
     }
     var statusRow = this.options.status ? this.options.status.parentElement : null;
     this.element = document.createElement("div");
-    this.element.className = "mrq__level";
-    this.element.hidden = true;
+    this.element.className = "mrq__level mrq__level--idle";
     // Decorative: a continuously changing value would flood screen readers.
     this.element.setAttribute("aria-hidden", "true");
     this.element.innerHTML = '<span class="mrq__level-label"></span><span class="mrq__level-track"><span class="mrq__level-bar"></span></span>';
@@ -187,15 +186,24 @@
     }
   };
 
+  /*
+   * Once created, the meter keeps its row and is only made invisible: if it
+   * disappeared after Finish, the buttons below would move up under the
+   * respondent's finger (issue #2).
+   */
+  LevelMeter.prototype.setShown = function (shown) {
+    if (this.element) {
+      this.element.classList.toggle("mrq__level--idle", !shown);
+    }
+  };
+
   /** Stop sampling, hide the meter and release the audio context. */
   LevelMeter.prototype.close = function () {
     if (this.interval) {
       window.clearInterval(this.interval);
       this.interval = null;
     }
-    if (this.element) {
-      this.element.hidden = true;
-    }
+    this.setShown(false);
     if (this.monitor) {
       this.monitor.close();
       this.monitor = null;

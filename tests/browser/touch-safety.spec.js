@@ -212,3 +212,59 @@ test("German confirmation texts are translated", async ({ page }) => {
   await answerConfirm(page, "keep");
   await expect(page.locator("[data-mrq-file-ref]")).toHaveValue(SAVED_REFERENCE);
 });
+
+/** Top edges of the parts that must stay put, plus the page scroll position. */
+function recorderLayout(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector("[data-mrq-root]");
+    const top = (selector) => Math.round(root.querySelector(selector).getBoundingClientRect().top);
+    return {
+      scrollY: Math.round(window.scrollY),
+      preview: top(".mrq__preview"),
+      status: top(".mrq__status-row"),
+      primaryRow: top(".mrq__action-row--primary"),
+      dangerRow: top(".mrq__action-row--danger"),
+    };
+  });
+}
+
+function expectSameLayout(before, after) {
+  for (const key of Object.keys(before)) {
+    expect(Math.abs(after[key] - before[key]), `${key} moved from ${before[key]} to ${after[key]}`).toBeLessThanOrEqual(2);
+  }
+}
+
+for (const variant of ["audiorecording", "videorecording"]) {
+  test(`${variant}: Finish and Save neither move the recorder nor scroll the page on a phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await routeUpload(page, async () => ({ body: SAVED_BODY }));
+    await loadFixture(page, variant, { mediaMocks: { audioLevel: 0.3 } });
+    // A long page scrolled so the recorder sits low on the screen, as in a survey.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", '<div style="height: 2000px"></div>');
+      document.querySelector("[data-mrq-root]").scrollIntoView({ block: "end" });
+    });
+    await button(page, "start").click();
+    await expect(root(page)).toHaveAttribute("data-mrq-state", "recording", { timeout: 10000 });
+    await expect(page.locator(".mrq__level")).toBeVisible();
+    const recording = await recorderLayout(page);
+
+    await button(page, "stop").click();
+    await expect(root(page)).toHaveAttribute("data-mrq-state", "stopped");
+    expectSameLayout(recording, await recorderLayout(page));
+
+    await button(page, "upload").click();
+    await expect(root(page)).toHaveAttribute("data-mrq-state", "upload_success");
+    expectSameLayout(recording, await recorderLayout(page));
+  });
+}
+
+test("live camera and recorded take share one box size", async ({ page }) => {
+  await loadFixture(page, "videorecording");
+  const size = (selector) => page.locator(selector).evaluate((element) => {
+    const style = getComputedStyle(element);
+    return `${style.aspectRatio} ${style.objectFit}`;
+  });
+  expect(await size("[data-mrq-video-live]")).toBe("4 / 3 contain");
+  expect(await size("[data-mrq-video-recorded]")).toBe("4 / 3 contain");
+});

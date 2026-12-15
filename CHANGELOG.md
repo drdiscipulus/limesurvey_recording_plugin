@@ -20,6 +20,10 @@ are not published here.
   recording" focused instead of the browser's confirm box. Buttons are at
   least 44 px high, with 12 px gaps and no double-tap zoom or text
   selection. Notices now appear below the buttons.
+- Finish no longer makes the recorder jump: the live camera and the recorded
+  take share one 4:3 box, the playback bar's row is reserved on video
+  questions, and the microphone level row stays in place (invisible) after
+  recording.
 - A take larger than the upload limit no longer offers saving again.
 
 ## 2.1.0 - 2026-12-04
