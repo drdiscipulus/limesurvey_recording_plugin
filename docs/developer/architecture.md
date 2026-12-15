@@ -210,11 +210,12 @@ each module uses only modules loaded before it and attaches itself to
 | `upload-service` | HTTP contract and mapping of error codes to respondent guidance |
 | `recovery-store` | same-tab recovery of saved and pending references |
 | `technical-check` | technical-check rules and the end-study panel |
+| `touch-safety` | arming delay for buttons that just appeared, in-page confirmation for Discard and Delete |
 | `question` | the per-question controller: setup, state, cleanup; shares its helpers as `ControllerSupport` |
 | `status-view` | controller extension: translated labels, status line, notices, technical-check panel |
 | `capture` | controller extension: devices, countdown, `MediaRecorder`, timer and duration stop |
 | `review` | controller extension: preview playback of a finished take |
-| `answer` | controller extension: upload, retry, replacement, deletion, the LimeSurvey answer field |
+| `answer` | controller extension: upload (also as retry), replacement, cancel, discard, deletion, the LimeSurvey answer field |
 | `bootstrap` | creates controllers from the plugin configuration, guards the survey form |
 
 Lifecycle:
@@ -231,10 +232,24 @@ Lifecycle:
   keep the recording. A play-attempt counter ignores late `play()` results.
 - `Save` uploads with an Idempotency-Key; `credentials: "omit"` keeps
   LimeSurvey cookies away from the upload service. Error codes from the service
-  map to translated guidance with a visible error code; Retry is offered only
-  where retrying can help.
+  map to translated guidance with a visible error code; after a failure `Save`
+  is offered again only where retrying can help.
 - During replacement the previous answer stays in the field until the new
   upload succeeds; cancellation or failure never erases a valid answer.
+- Buttons are touch-safe (GitHub issue #2). Every action is its own element
+  with a fixed label: `cancel`, `discard` and `delete` are separate, and Save
+  is one `upload` element for the first attempt and for retries. The shell
+  has a primary row with two fixed cells (the stylesheet assigns each action
+  its cell; no state shows two actions of one cell) and a danger row below a
+  divider for the three destructive actions, in the left cell, away from
+  Finish and Save. The primary row keeps its height when empty, and notices
+  are placed below the buttons, so neither moves them. `touch-safety` ignores
+  pointer clicks (`event.detail > 0`) on a button for 400 ms after it became
+  usable or changed its label; keyboard clicks (`detail === 0`) are never
+  delayed. Discard and Delete confirm in an in-page `<dialog>` (Yes disabled
+  for 500 ms, Keep focused, Escape keeps); browsers without `<dialog>` fall
+  back to `window.confirm`. `tests/browser/touch-safety.spec.js` measures
+  which button sits under a tapped point after each transition.
 - On `pagehide` the controller releases devices, timers and listeners without
   changing answers. In the back/forward cache, unfinished preparation is reset
   to Start while finished takes remain reviewable.

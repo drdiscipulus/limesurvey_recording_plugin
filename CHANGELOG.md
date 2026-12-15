@@ -5,6 +5,23 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
+## Unreleased
+
+### Changed
+
+- Touch-screen safety of the recorder buttons (GitHub issue #2): destructive
+  actions (`Cancel`, `Discard`, `Delete`) are separate buttons with fixed
+  labels in their own muted row below a divider; the forward actions keep
+  fixed places, so a double tap, ghost click or fat-finger tap can no longer
+  land on a destructive button that replaced the one just tapped. `Save` and
+  `Retry` are one button (`Save`). A button that has just appeared ignores
+  taps for 400 ms (keyboard use is not delayed). `Discard` and `Delete` ask in
+  an in-page dialog with a briefly disabled confirm button and "Keep
+  recording" focused instead of the browser's confirm box. Buttons are at
+  least 44 px high, with 12 px gaps and no double-tap zoom or text
+  selection. Notices now appear below the buttons.
+- A take larger than the upload limit no longer offers saving again.
+
 ## 2.1.0 - 2026-12-04
 
 ### Added

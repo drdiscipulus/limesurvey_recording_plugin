@@ -47,6 +47,16 @@ other languages fall back to English.
    the replacement is saved) and `Delete` removes the recording from the server
    after a confirmation.
 
+The buttons are laid out for phones and tablets. Forward actions (`Start`,
+`Pause`/`Resume`, `Preview`, `Finish`, `Save`, `Replace`) sit in the upper
+row, each always in the same place. The actions that lose a take or a saved
+recording (`Cancel` while the devices start, `Discard`, `Delete`) sit apart in
+a muted row below a line, so a double tap can never hit them instead of the
+button tapped before. A button that has just appeared ignores taps for a
+fraction of a second (keyboard use is not delayed), and `Discard` and `Delete`
+ask in a dialog whose confirming button is briefly disabled, with "Keep
+recording" preselected.
+
 Saving always needs the click on `Save`, also when the maximum duration ends
 a take. Continuing with an unsaved take shows "Please save or discard your
 recording before continuing." LimeSurvey's own mandatory message disappears
@@ -67,9 +77,9 @@ make respondents notice during the survey instead of afterwards.
 
 Failures show a plain message plus an error code, for example
 "(Error code: INVALID_MEDIA)". When respondents send a screenshot, the code
-tells the administrator what happened. `Retry` is offered only where retrying
-can help (connection or server problems); otherwise the message says what to
-do, such as recording again or reloading the page.
+tells the administrator what happened. `Save` is offered again only where
+retrying can help (connection or server problems); otherwise the message says
+what to do, such as recording again or reloading the page.
 
 ## Showing The Task Only After Recording Starts
 

@@ -52,6 +52,17 @@ enthalten; andere Sprachen fallen auf Englisch zurück.
    gültig, bis die neue gespeichert ist), und `Löschen` entfernt die Aufnahme
    nach einer Bestätigung vom Server.
 
+Die Schaltflächen sind für Smartphones und Tablets angeordnet. Die Schritte
+nach vorn (`Start`, `Pause`/`Fortsetzen`, `Vorschau`, `Beenden`, `Speichern`,
+`Ersetzen`) stehen in der oberen Reihe, jeder immer an derselben Stelle. Was
+eine Aufnahme verwirft oder löscht (`Abbrechen` beim Gerätestart,
+`Verwerfen`, `Löschen`), steht getrennt in einer zurückhaltenden Reihe unter
+einer Linie. Ein Doppeltipp trifft daher nie eine solche Schaltfläche statt
+der zuvor angetippten. Eine gerade erschienene Schaltfläche ignoriert Tipps
+für einen Sekundenbruchteil (die Bedienung per Tastatur wird nicht
+verzögert), und `Verwerfen` und `Löschen` fragen in einem Dialog nach, dessen
+Bestätigung kurz gesperrt und in dem „Aufnahme behalten“ vorausgewählt ist.
+
 Gespeichert wird immer erst mit einem Klick auf `Speichern`, auch wenn die
 maximale Dauer eine Aufnahme beendet. Wer mit einer nicht gespeicherten
 Aufnahme weitergehen will, sieht „Bitte speichern oder verwerfen Sie Ihre
@@ -74,9 +85,10 @@ Umfrage und nicht erst hinterher.
 
 Fehler zeigen eine verständliche Meldung und einen Fehlercode, zum Beispiel
 „(Fehlercode: INVALID_MEDIA)“. Schicken Teilnehmende einen Screenshot, erkennt
-die Administration am Code, was passiert ist. `Wiederholen` wird nur angeboten,
-wo ein neuer Versuch helfen kann (Verbindungs- oder Serverprobleme); sonst
-nennt die Meldung, was zu tun ist, etwa neu aufnehmen oder die Seite neu laden.
+die Administration am Code, was passiert ist. `Speichern` wird nur dann erneut
+angeboten, wenn ein neuer Versuch helfen kann (Verbindungs- oder
+Serverprobleme); sonst nennt die Meldung, was zu tun ist, etwa neu aufnehmen
+oder die Seite neu laden.
 
 ## Die Aufgabe erst nach dem Aufnahmestart zeigen
 

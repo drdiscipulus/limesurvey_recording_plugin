@@ -59,7 +59,7 @@ free space of the recordings volume with two thresholds:
 | --- | --- | --- |
 | above `MEDIA_RECORDING_MIN_FREE_GB` (default 5) | `ok` | normal operation |
 | below it | `paused` | new participants of surveys with recording questions see "This survey is temporarily unavailable" before the first question; participants already inside continue and upload normally |
-| below `MEDIA_RECORDING_MIN_FREE_BYTES` (default 1 GiB) | `full` | uploads are refused (`507 INSUFFICIENT_STORAGE`); respondents see "storage is full, select Retry in a few minutes" and keep their take in the page |
+| below `MEDIA_RECORDING_MIN_FREE_BYTES` (default 1 GiB) | `full` | uploads are refused (`507 INSUFFICIENT_STORAGE`); respondents see "storage is full, select Save again in a few minutes" and keep their take in the page |
 
 Both are set on the upload service. The gap between them is the room for
 participants who are inside when the pause starts: at the default 4 GB that
