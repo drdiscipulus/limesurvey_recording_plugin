@@ -25,6 +25,11 @@ are not published here.
   the screen height), the playback bar's row is reserved on video
   questions, and the microphone level row stays in place (invisible) after
   recording.
+- iOS Safari: the live camera picture no longer shrinks inside its box when
+  recording starts (Safari kept the old size after the stream changed size;
+  the live element is now laid out again).
+- Diagnostics: `mrqdebug=1` in the survey URL shows a panel with the video
+  element sizes for checking layouts on real phones (see the testing guide).
 - A take larger than the upload limit no longer offers saving again.
 
 ## 2.1.0 - 2026-12-04

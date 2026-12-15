@@ -120,6 +120,21 @@ fake-device recordings in `tests/fixtures/media` (no participant data);
 `MRQ_PREVIEW_FIXTURES` may point to another directory with `audio.webm` and
 `video.webm`. Keep participant media out of the repository.
 
+### Layout panel on a real phone
+
+Open a survey with `mrqdebug=1` in the URL (for example
+`index.php/123456?newtest=Y&mrqdebug=1`) to show a panel at the bottom of the
+page with the recorder state and, for the live and recorded video elements,
+their rendered size, stream and track size and computed sizing styles,
+refreshed every 500 ms. The setting stays on for the browser tab, because
+LimeSurvey's next pages drop the URL parameter; `mrqdebug=0` switches it off.
+The panel only reads sizes and sends nothing.
+
+It found the iOS Safari issue described in the
+[architecture notes](architecture.md#6-browser-modules): when recording starts
+the camera stream changes size and Safari keeps drawing the live picture at
+the old size until the element is laid out again.
+
 ## Local Stacks
 
 The demo and development stacks (Recordings demo with 62 seeded recordings,
