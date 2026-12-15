@@ -663,7 +663,22 @@
    * nothing about the respondent and sends nothing anywhere.
    */
   function startLayoutDebug() {
-    if (!/[?&]mrqdebug=1(&|$)/.test(window.location.search) || document.querySelector("[data-mrq-debug]")) {
+    // LimeSurvey's next pages are POSTs to the bare survey URL, so the flag is
+    // remembered for this tab once seen; ?mrqdebug=0 switches it off again.
+    var storage = null;
+    try {
+      storage = window.sessionStorage;
+    } catch (error) {
+      storage = null;
+    }
+    if (/[?&]mrqdebug=0(&|$)/.test(window.location.search) && storage) {
+      storage.removeItem("mrqdebug");
+    }
+    var requested = /[?&#]mrqdebug=1(&|$)/.test(window.location.search + window.location.hash);
+    if (requested && storage) {
+      storage.setItem("mrqdebug", "1");
+    }
+    if (!(requested || (storage && storage.getItem("mrqdebug") === "1")) || document.querySelector("[data-mrq-debug]")) {
       return;
     }
     var panel = document.createElement("pre");
