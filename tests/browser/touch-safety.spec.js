@@ -305,3 +305,8 @@ test("a landscape camera keeps a landscape box on a wide screen", async ({ page 
   const box = await page.locator("[data-mrq-video-live]").boundingBox();
   expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);
 });
+
+test("the layout debug panel appears only with mrqdebug=1", async ({ page }) => {
+  await loadFixture(page, "videorecording");
+  await expect(page.locator("[data-mrq-debug]")).toHaveCount(0);
+});
