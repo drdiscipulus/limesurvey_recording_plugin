@@ -278,6 +278,10 @@ test("video box takes the portrait camera's shape and keeps it after Finish and 
   expect(Math.abs(live.width / live.height - 720 / 1280)).toBeLessThan(0.01);
   // At most half the screen height, so the buttons stay in view.
   expect(live.height).toBeLessThanOrEqual(Math.ceil(852 * 0.5));
+  // iOS Safari drew the camera small inside the box during recording when the
+  // live element had a forced ratio: it keeps the stream's own ("auto").
+  const liveRatio = await page.locator("[data-mrq-video-live]").evaluate((element) => getComputedStyle(element).aspectRatio);
+  expect(liveRatio).toMatch(/^auto /);
 
   await button(page, "stop").click();
   await expect(root(page)).toHaveAttribute("data-mrq-state", "stopped");

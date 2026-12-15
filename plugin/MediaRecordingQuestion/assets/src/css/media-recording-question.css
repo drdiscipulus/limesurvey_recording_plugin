@@ -355,9 +355,22 @@
   display: block;
   width: min(100%, calc(50vh * var(--mrq-video-ratio)));
   height: auto;
-  aspect-ratio: var(--mrq-video-ratio);
   max-width: 100%;
   margin: 0 auto;
+}
+
+/* The live camera keeps the browser's own sizing from the stream ("auto"):
+   iOS Safari draws the camera picture small inside the box once recording
+   starts when a ratio is forced on it. The ratio
+   after "auto" only applies before the first frame. */
+.media-recording-question .mrq__media--video-live {
+  aspect-ratio: auto var(--mrq-video-ratio);
+}
+
+/* The recorded take is 300 x 150 until it loads, so it gets the camera's
+   shape explicitly and fits its picture into it. */
+.media-recording-question .mrq__media--video-recorded {
+  aspect-ratio: var(--mrq-video-ratio);
   object-fit: contain;
   background: #000;
 }
