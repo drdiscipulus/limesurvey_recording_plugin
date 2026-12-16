@@ -88,6 +88,7 @@ Files in `tests/integration/`:
 | `recordings-page.cjs` | Recordings page, downloads, permissions, deletion |
 | `new-editor.cjs` | a recording question created and answered in LimeSurvey's new editor |
 | `classic-editor.cjs` | a recording question created in the classic editor |
+| `question-types.cjs` | the question types Audio/Video recording: installed by the plugin, listed with their preview in the classic type selector, chosen, recorded and listed on the Recordings page; the new editor shows them read-only and its settings still load |
 | `storage-pause.cjs` | disk pause, incident mails, `orphans` command |
 | `replaced-takes.cjs` | re-recorded answers and the retention notice |
 
@@ -128,7 +129,8 @@ page with the recorder state and, for the live and recorded video elements,
 their rendered size, stream and track size and computed sizing styles,
 refreshed every 500 ms. The setting stays on for the browser tab, because
 LimeSurvey's next pages drop the URL parameter; `mrqdebug=0` switches it off.
-The panel only reads sizes and sends nothing.
+The panel only reads sizes and sends nothing. It is the script
+`media-recording-layout-debug.js`, independent of the recorder modules.
 
 It found the iOS Safari issue described in the
 [architecture notes](architecture.md#6-browser-modules): when recording starts

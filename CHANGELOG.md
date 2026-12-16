@@ -5,7 +5,7 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
-## Unreleased
+## 2.2.0 - 2026-12-16
 
 ### Added
 
@@ -26,7 +26,6 @@ are not published here.
   settings section "Technical check" to the end of the section "Recording",
   in both editors; the technical check only applies to recording questions.
   Attribute names and saved values are unchanged.
-
 - Touch-screen safety of the recorder buttons (GitHub issue #2): destructive
   actions (`Cancel`, `Discard`, `Delete`) are separate buttons with fixed
   labels in their own muted row below a divider; the forward actions keep
@@ -47,7 +46,8 @@ are not published here.
   recording starts (Safari kept the old size after the stream changed size;
   the live element is now laid out again).
 - Diagnostics: `mrqdebug=1` in the survey URL shows a panel with the video
-  element sizes for checking layouts on real phones (see the testing guide).
+  element sizes for checking layouts on real phones (see the testing guide);
+  the panel is its own script, `media-recording-layout-debug.js`.
 - A take larger than the upload limit no longer offers saving again.
 
 ## 2.1.0 - 2026-12-04

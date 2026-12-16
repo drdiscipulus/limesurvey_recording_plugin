@@ -87,6 +87,12 @@ your existing stack.
 - A test recording can be saved on a computer and on a phone.
 - The survey's Recordings page lists the recording and downloads it.
 - `mediarecording orphans` without `--apply` runs without errors.
+- Since 2.2.0: the classic question editor offers the question types
+  **Audio recording** / **Video recording** (group "Recordings"). The plugin
+  installs them the first time the classic question editor opens after the
+  update; if they are missing, LimeSurvey's log has a warning from
+  `plugin.MediaRecordingQuestion` (see
+  [Operations](operations.md#recording-questions)).
 
 To roll back, restore the previous deployment files
 (`/opt/limesurvey_recording_plugin.old`), the previous environment file and
@@ -166,8 +172,7 @@ the new names.
 
 ### Steps For A 1.2.0 Installation
 
-> **Next release (unreleased, branch `feature/recording_question_types`).**
-> The question types `Audio recording` / `Video recording` come back for the
+> **Since 2.2.0** the question types `Audio recording` / `Video recording` come back for the
 > classic editor under the same theme names `mediarecording_audio` /
 > `mediarecording_video`, and the plugin installs them itself, replacing the
 > 1.x theme files (other files left in those theme folders are not used). A

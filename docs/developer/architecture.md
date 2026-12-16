@@ -35,6 +35,7 @@ plugin/MediaRecordingQuestion/
     ByteFormat.php                  sizes for people (decimal units)
   services/
     QuestionContextResolver.php     which questions record, question context
+    QuestionThemeInstaller.php      copies and registers the question types Audio/Video recording
     SurveySession.php               reads LimeSurvey's runtime survey session
     ResponseSubject.php             opaque response subject (binds uploads to a response)
     QuestionConfigBuilder.php       browser configuration per question
@@ -66,6 +67,8 @@ plugin/MediaRecordingQuestion/
   assets/src/js/                    browser modules, see section 6; the Recordings
                                     page script and the admin script
   assets/src/css/media-recording-question.css
+  question-themes/                  question types Audio/Video recording (classic editor);
+                                    only config.xml, fallback templates, preview picture
   locale/                           gettext translations of admin texts
 
 upload-service/
@@ -224,6 +227,7 @@ each module uses only modules loaded before it and attaches itself to
 | `recovery-store` | same-tab recovery of saved and pending references |
 | `technical-check` | technical-check rules and the end-study panel |
 | `touch-safety` | arming delay for buttons that just appeared, in-page confirmation for Discard and Delete |
+| `layout-debug` | optional layout panel for phones (`?mrqdebug=1`); uses no other module |
 | `question` | the per-question controller: setup, state, cleanup; shares its helpers as `ControllerSupport` |
 | `status-view` | controller extension: translated labels, status line, notices, technical-check panel |
 | `capture` | controller extension: devices, countdown, `MediaRecorder`, timer and duration stop |
