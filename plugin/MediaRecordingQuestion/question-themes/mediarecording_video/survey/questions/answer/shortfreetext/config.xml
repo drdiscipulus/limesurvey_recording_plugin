@@ -25,6 +25,10 @@
     <files>
         <css></css>
         <js></js>
+        <!-- Picture in the classic editor's question type selector. -->
+        <preview>
+            <filename>preview.png</filename>
+        </preview>
     </files>
 
     <engine>

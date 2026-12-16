@@ -38,6 +38,8 @@ foreach ($variant::themes() as $themeName => $themeVariant) {
     assertSameValue(1, count($xml->attributes->attribute), $themeName . ' repeats only "Record the answer".');
     assertSameValue($variant::MARKER_ATTRIBUTE, (string) $xml->attributes->attribute->name, $themeName . ' attribute is the marker.');
     assertSameValue($variant::media($themeVariant), (string) $xml->attributes->attribute->default, $themeName . ' marker default is its media.');
+    $preview = $pluginDirectory . '/question-themes/' . $themeName . '/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/assets/' . (string) $xml->files->preview->filename;
+    assertTrue(is_file($preview) && getimagesize($preview) !== false, $themeName . ' has its preview picture for the type selector.');
 }
 $installer = new class ($pluginDirectory, sys_get_temp_dir() . '/mrq-themes-' . getmypid()) extends MediaRecordingQuestion_QuestionThemeInstaller {
     /** @var string[] */

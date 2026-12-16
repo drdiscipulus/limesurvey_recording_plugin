@@ -53,6 +53,10 @@ async function recordAndSave(page) {
     await expect(modal.locator('.selector__Item--select-questionTypeSelector', {hasText: 'Audio recording'})).toBeVisible();
     await video.click();
     await page.waitForTimeout(500);
+    // The type's own preview picture (theme assets/preview.png) is shown and loads.
+    const preview = modal.locator('img[src*="mediarecording_video"]');
+    await expect(preview).toBeVisible();
+    assert.ok(await preview.evaluate(img => img.complete && img.naturalWidth > 0), 'the preview picture loads');
     // Picture for the survey authors' guide (docs/images/create-classic-editor.png).
     await page.screenshot({path: 'test-results/create-classic-editor.png'});
     await modal.locator('.modal-footer .btn-primary, #selector__select-this-questionTypeSelector').first().click();
