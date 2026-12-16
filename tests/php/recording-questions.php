@@ -20,11 +20,10 @@ assertSameValue($variant::AUDIO, $variant::fromTheme('S', 'mediarecording_audio'
 assertSameValue($variant::VIDEO, $variant::fromTheme('S', ' mediarecording_video '), 'Video question type, untrimmed.');
 assertSameValue(null, $variant::fromTheme('T', 'mediarecording_audio'), 'Only on Short free text.');
 assertSameValue(null, $variant::fromTheme('S', 'shortfreetext'), 'The core theme fixes nothing.');
-assertSameValue($variant::VIDEO, $variant::resolve('S', 'mediarecording_video', 'audio'), 'The theme wins over a contradicting marker.');
-assertSameValue($variant::AUDIO, $variant::resolve('S', 'mediarecording_audio', ''), 'The theme needs no marker.');
-assertSameValue($variant::AUDIO, $variant::resolve('S', 'shortfreetext', 'audio'), 'Without a theme the marker decides.');
-assertSameValue(null, $variant::resolve('S', 'shortfreetext', ''), 'Plain Short free text does not record.');
-assertSameValue(null, $variant::resolve('S', 'browserdetect', 'video'), 'Other themes do not record.');
+// The marker counts only on the core theme, so a value left on a question type cannot contradict it.
+assertSameValue(null, $variant::fromMarker('S', 'mediarecording_video', 'audio'), 'A leftover marker on a question type is ignored.');
+assertSameValue($variant::AUDIO, $variant::fromMarker('S', 'shortfreetext', 'audio'), 'On the core theme the marker decides.');
+assertSameValue(null, $variant::fromMarker('S', 'browserdetect', 'video'), 'Other themes do not record.');
 
 // The bundled themes extend Short free text, carry their own name and are
 // installed into the user theme directory once per content change.
@@ -41,6 +40,11 @@ foreach ($variant::themes() as $themeName => $themeVariant) {
     $preview = $pluginDirectory . '/question-themes/' . $themeName . '/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/assets/' . (string) $xml->files->preview->filename;
     assertTrue(is_file($preview) && getimagesize($preview) !== false, $themeName . ' has its preview picture for the type selector.');
 }
+// The two theme folders differ only in config.xml and the preview picture; the templates are the same.
+foreach (array('answer.twig', 'answers.twig', 'text/item.twig') as $template) {
+    $folder = $pluginDirectory . '/question-themes/%s/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/' . $template;
+    assertSameValue(file_get_contents(sprintf($folder, 'mediarecording_audio')), file_get_contents(sprintf($folder, 'mediarecording_video')), $template . ' is the same in both themes.');
+}
 $installer = new class ($pluginDirectory, sys_get_temp_dir() . '/mrq-themes-' . getmypid()) extends MediaRecordingQuestion_QuestionThemeInstaller {
     /** @var string[] */
     public $registered = array();
@@ -50,9 +54,10 @@ $installer = new class ($pluginDirectory, sys_get_temp_dir() . '/mrq-themes-' . 
         return in_array($name, $this->registered, true);
     }
 
-    protected function register($xmlDirectory)
+    protected function register($name, $xmlDirectory)
     {
-        $this->registered[] = basename(dirname($xmlDirectory, 4));
+        assertTrue(is_file($xmlDirectory . '/config.xml'), $name . ' is registered from its copied config.xml.');
+        $this->registered[] = $name;
     }
 };
 $targetRoot = sys_get_temp_dir() . '/mrq-themes-' . getmypid();

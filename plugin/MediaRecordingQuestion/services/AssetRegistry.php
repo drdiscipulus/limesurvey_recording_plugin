@@ -25,6 +25,7 @@ class MediaRecordingQuestion_AssetRegistry
         'js/media-recording-recovery-store.js',
         'js/media-recording-technical-check.js',
         'js/media-recording-touch-safety.js',
+        'js/media-recording-layout-debug.js',
         // The controller core, then its prototype extensions (one concern each).
         'js/media-recording-question.js',
         'js/media-recording-status-view.js',

@@ -36,7 +36,10 @@ class MediaRecordingQuestion_QuestionVariant
     }
 
     /**
-     * Variant fixed by one of the plugin's question themes, or null.
+     * Variant fixed by one of the plugin's question themes, or null. Checked
+     * before "Record the answer", which counts only on the core theme
+     * (fromMarker), so a value left from before the type was chosen changes
+     * nothing.
      *
      * @param string $type question type
      * @param string $themeName
@@ -49,24 +52,6 @@ class MediaRecordingQuestion_QuestionVariant
         $themeName = trim((string) $themeName);
 
         return (string) $type === 'S' && isset($themes[$themeName]) ? $themes[$themeName] : null;
-    }
-
-    /**
-     * Variant of a question: its question theme decides, otherwise "Record the
-     * answer" on a core Short free text question. The theme wins over a marker
-     * value left from before the type was chosen, so the two cannot disagree.
-     *
-     * @param string $type question type
-     * @param string $themeName
-     * @param mixed $marker value of the marker attribute
-     *
-     * @return string|null
-     */
-    public static function resolve($type, $themeName, $marker)
-    {
-        $fromTheme = self::fromTheme($type, $themeName);
-
-        return $fromTheme !== null ? $fromTheme : self::fromMarker($type, $themeName, $marker);
     }
 
     /**

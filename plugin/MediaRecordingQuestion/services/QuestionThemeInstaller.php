@@ -9,8 +9,9 @@
  * user question theme directory and registered like an installed theme.
  *
  * Runs when the plugin is activated and when the classic question editor
- * opens; a fingerprint of the theme files keeps repeated runs to one stat
- * per theme. A failure (for example an upload directory that is not
+ * opens. A fingerprint of the theme files, stored next to the copy, makes a
+ * repeated run cheap: it hashes the few theme files and looks the theme up,
+ * and copies and registers only when something changed. A failure (for example an upload directory that is not
  * writable) is logged and leaves the Short free text way unaffected.
  */
 class MediaRecordingQuestion_QuestionThemeInstaller
@@ -80,7 +81,7 @@ class MediaRecordingQuestion_QuestionThemeInstaller
             throw new RuntimeException('question theme directory missing: ' . $this->targetRoot);
         }
         self::copyDirectory($source, $target);
-        $this->register($target . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, self::XML_SUBPATH));
+        $this->register($name, $target . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, self::XML_SUBPATH));
         if (@file_put_contents($marker, $fingerprint . "\n") === false) {
             throw new RuntimeException('cannot write ' . $marker);
         }
@@ -148,13 +149,12 @@ class MediaRecordingQuestion_QuestionThemeInstaller
      * Register (or refresh) the theme in LimeSurvey's question theme table,
      * as the Theme options page does when a theme is installed.
      *
+     * @param string $name theme name, equal to the name in its config.xml
      * @param string $xmlDirectory
      */
-    protected function register($xmlDirectory)
+    protected function register($name, $xmlDirectory)
     {
-        $metadata = simplexml_load_string((string) file_get_contents($xmlDirectory . DIRECTORY_SEPARATOR . 'config.xml'));
-        $name = $metadata !== false ? (string) $metadata->metadata->name : '';
-        $theme = $name !== '' ? QuestionTheme::model()->findByAttributes(array('name' => $name)) : null;
+        $theme = QuestionTheme::model()->findByAttributes(array('name' => $name));
         if ($theme === null) {
             $theme = new QuestionTheme();
         }

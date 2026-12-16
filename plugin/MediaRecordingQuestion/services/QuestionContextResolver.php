@@ -162,7 +162,7 @@ class MediaRecordingQuestion_QuestionContextResolver
             'attribute' => MediaRecordingQuestion_QuestionVariant::MARKER_ATTRIBUTE,
         ));
 
-        return MediaRecordingQuestion_QuestionVariant::resolve(
+        return MediaRecordingQuestion_QuestionVariant::fromMarker(
             $question->type,
             $themeName,
             $marker !== null ? $marker->value : ''

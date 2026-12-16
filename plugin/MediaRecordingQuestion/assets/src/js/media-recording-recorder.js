@@ -419,7 +419,7 @@
     followCameraShape: function (elements) {
       var live = elements.videoLive;
       var box = elements.preview;
-      if (!live || !box || live.__mrqFollowsShape) {
+      if (!live || !box || live.hasAttribute("data-mrq-follows-shape")) {
         return;
       }
       var self = this;
@@ -429,7 +429,8 @@
         }
         self.relayoutLivePreview(elements, [0]);
       };
-      live.__mrqFollowsShape = true;
+      // Listen once per element; the element lives as long as the recorder.
+      live.setAttribute("data-mrq-follows-shape", "");
       live.addEventListener("loadedmetadata", update);
       // Fires when the phone is turned and the camera changes orientation.
       live.addEventListener("resize", update);

@@ -34,7 +34,8 @@ Short free text way:
   attribute); the plugin's attributes (`newQuestionAttributes`) apply to every
   Short free text question, so both ways share one settings set, one
   recorder, one storage and the Recordings page.
-  `QuestionVariant::resolve` lets the theme win over a leftover "Record the
+  `QuestionVariant::fromMarker` counts "Record the answer" only on the core
+  theme, so the theme wins over a leftover "Record the
   answer" value; the classic editor hides that switch on theme questions.
 - The plugin installs them itself (`QuestionThemeInstaller`: copy from
   `question-themes/` to LimeSurvey's user question theme directory, register

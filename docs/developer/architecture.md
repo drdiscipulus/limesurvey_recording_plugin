@@ -124,7 +124,9 @@ decides the variant; both editors edit it. In the classic editor authors can
 instead choose the question types "Audio recording" / "Video recording":
 question themes `mediarecording_audio` / `mediarecording_video` that extend
 Short free text (`question-themes/`), fix the media and win over the
-attribute (`QuestionVariant::resolve`). `QuestionThemeInstaller` copies and
+attribute, which counts only on the core theme (`QuestionVariant::fromTheme`,
+`fromMarker`; `QuestionContextResolver` checks the theme first, without a
+query). `QuestionThemeInstaller` copies and
 registers them in LimeSurvey's user question theme directory on activation
 and when the classic question editor opens, and skips that while a
 fingerprint of the files is unchanged. Each theme repeats `mrq_recording`
