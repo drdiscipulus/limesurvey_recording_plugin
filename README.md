@@ -53,6 +53,8 @@ by LimeSurvey's survey permissions.
 
 ## Deployment
 
+![Browser, reverse proxy, LimeSurvey with the plugin and the upload service with its storage; LimeSurvey reaches the upload service's admin API only over the internal network](docs/images/deployment.svg)
+
 1. The plugin renders a recording question with a short-lived upload grant
    signed with a secret it shares with the upload service.
 2. The browser uploads the recording through the reverse proxy to the upload
