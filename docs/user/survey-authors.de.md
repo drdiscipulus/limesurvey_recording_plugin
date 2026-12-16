@@ -20,8 +20,8 @@ dieselbe Seite **Aufnahmen**.
    übersetzt).
 2. Geben Sie den Fragetext ein und aktivieren Sie **Zwingend notwendig**, wenn
    eine Aufnahme erforderlich ist.
-3. Die Aufnahme-Einstellungen (siehe unten) stehen in den Abschnitten
-   „Aufnahme“ und „Technik-Check“.
+3. Die Aufnahme-Einstellungen (siehe unten), auch der Technik-Check, stehen
+   im Abschnitt „Aufnahme“.
 
 ![Fragetypen Audio recording und Video recording im klassischen Editor](../images/create-classic-editor.png)
 
@@ -142,7 +142,7 @@ Seite: Das verhindert Vorbereitung, nicht ein Programm, das die Seite ausliest.
 
 Probleme mit der Aufnahme sollen sich zeigen, bevor Teilnehmende Zeit in die
 Studie investieren. Stellen Sie eine kurze Aufnahmefrage an den Anfang der
-Umfrage und schalten Sie in ihren Einstellungen unter `Technik-Check` die
+Umfrage und schalten Sie in ihren Einstellungen unter `Aufnahme` die
 Option „Als Technik-Check verwenden“ ein. Den Fragetext schreiben Sie selbst,
 zum Beispiel:
 

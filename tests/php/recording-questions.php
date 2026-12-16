@@ -105,6 +105,15 @@ foreach ($definitions as $name => $definition) {
         assertTrue(array_key_exists($definition['default'], $definition['options']), $name . ' default is an option.');
     }
 }
+// One settings section: the technical check only applies to recording
+// questions, so its settings come last in "Recording", after Quality.
+$sortorders = array();
+foreach ($definitions as $name => $definition) {
+    assertSameValue('Recording', $definition['category'], $name . ' is in the section Recording.');
+    $sortorders[$name] = $definition['sortorder'];
+}
+asort($sortorders);
+assertSameValue(array('mrq_quality', 'mrq_technical_check', 'mrq_screenout_url'), array_slice(array_keys($sortorders), -3), 'Technical check and screen-out URL follow Quality.');
 $forLimeSurvey = MediaRecordingQuestion_RecordingAttributes::forLimeSurvey(function ($text) {
     return 'T:' . $text;
 });

@@ -22,6 +22,11 @@ are not published here.
 
 ### Changed
 
+- "Use as technical check" and "Screen-out URL" moved from their own
+  settings section "Technical check" to the end of the section "Recording",
+  in both editors; the technical check only applies to recording questions.
+  Attribute names and saved values are unchanged.
+
 - Touch-screen safety of the recorder buttons (GitHub issue #2): destructive
   actions (`Cancel`, `Discard`, `Delete`) are separate buttons with fixed
   labels in their own muted row below a divider; the forward actions keep

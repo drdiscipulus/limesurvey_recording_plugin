@@ -15,8 +15,8 @@ the same recorder, settings, files and Recordings page.
 1. Add a question and choose **Audio recording** or **Video recording** in
    the question type list (group **Recordings**).
 2. Enter the question text and set **Mandatory** if a recording is required.
-3. The recording settings (see below) are in the sections **Recording** and
-   **Technical check**.
+3. The recording settings (see below), including the technical check, are in
+   the section **Recording**.
 
 ![Question types Audio recording and Video recording in the classic editor](../images/create-classic-editor.png)
 
@@ -127,7 +127,7 @@ the page.
 
 Recording problems should surface before respondents invest time in the
 study. Place a short recording question at the start of the survey and switch
-on "Use as technical check" in its `Technical check` settings. Write the
+on "Use as technical check" in its `Recording` settings. Write the
 question text yourself, for example:
 
 > Short technical check before we start: please click Start and say "one, two,
