@@ -7,20 +7,39 @@ A German version is [Anleitung für Studienautor:innen](survey-authors.de.md).
 
 Respondents record in the browser; the recording is uploaded to a separate
 server and LimeSurvey stores a short signed reference such as `rec_s1_...`.
-A recording question is an ordinary **Short text** question (called **Short
-free text** in the classic editor) with the
-setting **Record the answer**. It works the same in LimeSurvey's new editor (the
-default in LimeSurvey 7) and in the classic editor.
+How you create a recording question depends on the editor. Both ways give
+the same recorder, settings, files and Recordings page.
 
-1. Add a question and choose **Short text** (classic editor: **Short free
-   text**).
+**Classic editor (recommended).** It has its own question types:
+
+1. Add a question and choose **Audio recording** or **Video recording** in
+   the question type list (group **Recordings**).
 2. Enter the question text and set **Mandatory** if a recording is required.
-3. Open the advanced settings, section **Recording**, and set **Record the
-   answer** to **Audio recording** or **Video recording**. The further
-   recording settings (see below) then appear in the sections "Recording" and
-   "Technical check".
-4. Check the result in the survey preview: the editor itself shows a text
-   field; the recorder appears when the survey runs.
+3. The recording settings (see below) are in the sections **Recording** and
+   **Technical check**.
+
+![Question types Audio recording and Video recording in the classic editor](../images/create-classic-editor.png)
+
+**New editor (the default in LimeSurvey 7).** It offers only LimeSurvey's own
+question types, so a recording question is a **Short text** question with the
+setting **Record the answer**:
+
+1. Add a question and choose **Short text**.
+2. Enter the question text and set **Mandatory** if a recording is required.
+3. Switch the settings on the right to **Advanced**, open the section
+   **Recording** at the bottom and set **Record the answer** to **Audio
+   recording** or **Video recording**.
+
+![Record the answer on a Short text question in the new editor](../images/create-new-editor.png)
+
+In both editors the question itself shows a text field; the recorder appears
+when the survey runs, so check the result in the survey preview.
+
+A question created as **Audio recording** or **Video recording** opens in the
+new editor as "not supported in the new editor yet": edit it in the classic
+editor (the new editor's **Back to classic editor** button). The survey runs
+either way. A Short text question with **Record the answer** can be edited in
+both editors.
 
 **Note on the new editor.** It shows the captions of the settings but not
 their help texts (the explanations are in this guide and in the classic
@@ -184,9 +203,19 @@ kept; the replaced takes are deleted when the response is submitted.
 
 ## Accessing Recordings
 
-Open the survey's **Responses** in LimeSurvey and click **Recordings** at the
-top of the page (on the survey's settings pages the **Tools** menu also has
-**Recordings**). You need permission to read the survey's responses; ask the
+The **Recordings** page of a survey can be reached in three ways:
+
+- on the classic **Responses** page (survey menu **Responses** in the classic
+  interface), the **Recordings** button at the top;
+- on the survey's classic settings pages, the **Tools** menu, entry
+  **Recordings**;
+- from the new editor: its own Responses page has no link to the recordings,
+  so click **Back to classic editor** at the top and use one of the two entries
+  above, or bookmark the page's address, for example
+  `https://survey.example.org/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=123456`
+  (with your server and survey ID).
+
+ You need permission to read the survey's responses; ask the
 survey owner or the LimeSurvey administrator if the entry is missing. The page works like the
 Responses page:
 

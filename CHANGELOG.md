@@ -7,6 +7,19 @@ are not published here.
 
 ## Unreleased
 
+### Added
+
+- Question types **Audio recording** and **Video recording** (group
+  "Recordings") in LimeSurvey's classic question editor, next to Short free
+  text with "Record the answer", which stays the only way in the new editor.
+  Both ways share all recording settings, the recorder and the Recordings
+  page. The plugin installs the two question themes itself into LimeSurvey's
+  user question theme directory (on activation and when the classic question
+  editor opens; LimeSurvey's upload directory must be writable). The new
+  editor shows such a question as not supported there (settings read-only);
+  the survey runs. The survey authors' guide explains both ways with
+  screenshots and all three ways to the Recordings page.
+
 ### Changed
 
 - Touch-screen safety of the recorder buttons (GitHub issue #2): destructive

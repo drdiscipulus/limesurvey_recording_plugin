@@ -27,7 +27,7 @@ plugin/MediaRecordingQuestion/
   MediaRecordingQuestion.php        LimeSurvey hooks and service wiring
   commands/MediaRecordingCommand.php  console: orphans (the work is in services/)
   helpers/                          small pure classes without LimeSurvey state
-    QuestionVariant.php             audio/video variants, the "Record the answer" attribute
+    QuestionVariant.php             audio/video variants, the "Record the answer" attribute and the two question themes
     RecordingAttributes.php         the recording question attributes
     QualityPresets.php              Standard/High presets, duration cap, size limit
     Environment.php                 MEDIA_RECORDING_* variables, the only configuration
@@ -120,7 +120,18 @@ The plugin subscribes to three events, without core patches:
 
 The plugin question attribute `mrq_recording` ("Record the answer" =
 `audio` / `video`) on a Short free text question with LimeSurvey's own theme
-decides the variant; both editors edit it.
+decides the variant; both editors edit it. In the classic editor authors can
+instead choose the question types "Audio recording" / "Video recording":
+question themes `mediarecording_audio` / `mediarecording_video` that extend
+Short free text (`question-themes/`), fix the media and win over the
+attribute (`QuestionVariant::resolve`). `QuestionThemeInstaller` copies and
+registers them in LimeSurvey's user question theme directory on activation
+and when the classic question editor opens, and skips that while a
+fingerprint of the files is unchanged. Each theme repeats `mrq_recording`
+with its own media as its only attribute, because LimeSurvey 7.13's settings
+endpoint for the new editor fails on an extended theme without attributes.
+The new editor cannot edit these themes (read-only, "not supported");
+see [decisions/new-editor.md](decisions/new-editor.md).
 `QuestionContextResolver::resolveVariantFromQuestionModel()` is the single
 decision point for bootstrap, posted-answer validation and the Recordings
 page. All recording settings are plugin attributes on Short free text

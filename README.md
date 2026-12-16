@@ -25,9 +25,10 @@ by LimeSurvey's survey permissions.
 
 - Record, preview, discard, re-record, save and delete recordings in the
   browser, with a live microphone level meter and no-sound warnings.
-- A recording question is a Short free text question with the setting
-  **Record the answer** (audio or video), edited in LimeSurvey 7's new and
-  classic editor.
+- Recording questions: the question types **Audio recording** / **Video
+  recording** in LimeSurvey's classic editor, or a Short free text question
+  with the setting **Record the answer** (audio or video), the way that also
+  works in LimeSurvey 7's new editor.
 - Two quality presets per medium (Standard, High) and one duration cap;
   upload size limits follow from them.
 - An optional technical check that screens out devices that cannot record.

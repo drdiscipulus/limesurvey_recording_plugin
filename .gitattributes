@@ -32,3 +32,5 @@ VERSION text eol=lf
 *.zip binary
 # Compiled gettext catalogues: byte-exact, compared by check:translations.
 *.mo binary
+*.twig text eol=lf
+*.xml text eol=lf

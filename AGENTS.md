@@ -58,7 +58,7 @@ integration script creates and removes its own disposable stack only.
 | Concern | Files |
 | --- | --- |
 | LimeSurvey hooks and wiring | `plugin/.../MediaRecordingQuestion.php` |
-| Which questions record ("Record the answer" on Short free text) | `services/QuestionContextResolver.php`, `helpers/RecordingAttributes.php`, classic editor `assets/src/js/media-recording-admin.js` |
+| Which questions record ("Record the answer" on Short free text, classic question types "Audio/Video recording") | `services/QuestionContextResolver.php`, `helpers/QuestionVariant.php`, `helpers/RecordingAttributes.php`, `question-themes/`, `services/QuestionThemeInstaller.php`, classic editor `assets/src/js/media-recording-admin.js` |
 | Upload grants and signed references | `services/SignedUploadGrant.php`, `services/SignedFileReference.php`; service `src/Security/` |
 | Quality presets and limits | plugin `helpers/QualityPresets.php`, service `src/Service/RecordingLimits.php` (must stay equal) |
 | Recordings page | `services/RecordingsController.php`, `RecordingsQuery.php`, `RecordingsPage.php`, `RecordingsClient.php` (+ `CurlTransport.php`), `assets/src/js/media-recording-recordings-page.js`; service `src/Admin/AdminApi.php` |

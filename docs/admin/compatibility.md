@@ -32,9 +32,12 @@ cd /opt/limesurvey_recording_plugin/upload-service/php && php tests/run.php
 
 ## LimeSurvey Editors
 
-Recording questions are Short free text questions with **Record the answer**,
-so the new survey editor (default in LimeSurvey 7.12) and the classic editor
-both edit them fully. Both are covered by the integration tests. See
+Short free text questions with **Record the answer** are edited fully in
+the new survey editor (default in LimeSurvey 7.12) and in the classic
+editor. The question types **Audio recording** / **Video recording** (question
+themes the plugin installs) exist only in the classic editor; the new editor
+shows such a question read-only as "not supported", and the survey runs.
+The integration tests cover all three. See
 [Operations](operations.md#recording-questions).
 
 The new editor has two limits that come from LimeSurvey, not from the plugin:

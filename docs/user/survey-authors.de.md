@@ -8,21 +8,46 @@ hinzufügen. Die englische Fassung ist der
 
 Teilnehmende nehmen im Browser auf; die Aufnahme wird auf einen eigenen Server
 hochgeladen, und LimeSurvey speichert einen kurzen signierten Verweis wie
-`rec_s1_...`. Eine Aufnahmefrage ist eine normale Frage vom Typ **Kurzer Text**
-(im klassischen Editor **Kurzer freier Text**) mit der Einstellung **Antwort aufnehmen**. Das funktioniert im
-neuen Editor von LimeSurvey (Standard in LimeSurvey 7) und im klassischen
-Editor gleich.
+`rec_s1_...`. Wie Sie eine Aufnahmefrage anlegen, hängt vom Editor ab. Beide
+Wege ergeben dieselbe Aufnahmefunktion, dieselben Einstellungen, Dateien und
+dieselbe Seite **Aufnahmen**.
 
-1. Fügen Sie eine Frage hinzu und wählen Sie **Kurzer Text** (klassischer
-   Editor: **Kurzer freier Text**).
-2. Geben Sie den Fragetext ein und aktivieren Sie **Zwingend notwendig**, wenn eine
-   Aufnahme erforderlich ist.
-3. Öffnen Sie die erweiterten Einstellungen, Abschnitt **Aufnahme**, und
-   stellen Sie **Antwort aufnehmen** auf **Audioaufnahme** oder
-   **Videoaufnahme**. Die weiteren Aufnahme-Einstellungen (siehe unten)
-   erscheinen dann in den Abschnitten „Aufnahme“ und „Technik-Check“.
-4. Prüfen Sie das Ergebnis in der Vorschau der Umfrage: Der Editor selbst zeigt
-   ein Textfeld; die Aufnahmefunktion erscheint erst in der laufenden Umfrage.
+**Klassischer Editor (empfohlen).** Er hat eigene Fragetypen:
+
+1. Fügen Sie eine Frage hinzu und wählen Sie in der Liste der Fragetypen
+   **Audio recording** oder **Video recording** (Gruppe **Recordings**; die
+   Namen sind englisch, weil LimeSurvey Namen eigener Fragetypen nicht
+   übersetzt).
+2. Geben Sie den Fragetext ein und aktivieren Sie **Zwingend notwendig**, wenn
+   eine Aufnahme erforderlich ist.
+3. Die Aufnahme-Einstellungen (siehe unten) stehen in den Abschnitten
+   „Aufnahme“ und „Technik-Check“.
+
+![Fragetypen Audio recording und Video recording im klassischen Editor](../images/create-classic-editor.png)
+
+**Neuer Editor (Standard in LimeSurvey 7).** Er bietet nur die Fragetypen von
+LimeSurvey selbst an. Eine Aufnahmefrage ist dort eine Frage vom Typ **Kurzer
+Text** mit der Einstellung **Antwort aufnehmen**:
+
+1. Fügen Sie eine Frage hinzu und wählen Sie **Kurzer Text**.
+2. Geben Sie den Fragetext ein und aktivieren Sie **Zwingend notwendig**, wenn
+   eine Aufnahme erforderlich ist.
+3. Schalten Sie die Einstellungen rechts auf **Erweitert**, öffnen Sie unten
+   den Abschnitt **Aufnahme** und stellen Sie **Antwort aufnehmen** auf
+   **Audioaufnahme** oder **Videoaufnahme**.
+
+![Antwort aufnehmen bei einer Frage vom Typ Kurzer Text im neuen Editor](../images/create-new-editor.png)
+
+In beiden Editoren zeigt die Frage selbst ein Textfeld; die Aufnahmefunktion
+erscheint erst in der laufenden Umfrage. Prüfen Sie das Ergebnis deshalb in der
+Vorschau.
+
+Eine Frage vom Typ **Audio recording** oder **Video recording** öffnet der
+neue Editor mit dem Hinweis, dass der Fragetyp dort noch nicht unterstützt
+wird: Bearbeiten Sie sie im klassischen Editor (Schaltfläche **Zurück zum
+klassischen Editor** im neuen Editor). Die Umfrage läuft in beiden Fällen.
+Eine Frage vom Typ Kurzer Text mit **Antwort aufnehmen** lässt sich in beiden
+Editoren bearbeiten.
 
 **Hinweis zum neuen Editor.** Er zeigt die Beschriftungen der Einstellungen,
 aber nicht ihre Hilfetexte (die Erklärungen stehen in dieser Anleitung und im
@@ -200,9 +225,20 @@ gelöscht.
 
 ## Auf Aufnahmen zugreifen
 
-Öffnen Sie in LimeSurvey die **Antworten** der Umfrage und klicken Sie oben auf
-der Seite auf **Aufnahmen** (auf den Einstellungsseiten der Umfrage enthält
-auch das Menü **Werkzeuge** den Eintrag **Aufnahmen**). Dafür brauchen Sie das
+Die Seite **Aufnahmen** einer Umfrage erreichen Sie auf drei Wegen:
+
+- auf der klassischen Seite **Antworten** (Umfragemenü **Antworten** in der
+  klassischen Oberfläche) über die Schaltfläche **Aufnahmen** oben;
+- auf den klassischen Einstellungsseiten der Umfrage über das Menü
+  **Werkzeuge**, Eintrag **Aufnahmen**;
+- aus dem neuen Editor: Seine eigene Antwortseite hat keinen Link zu den
+  Aufnahmen. Klicken Sie oben auf **Zurück zum klassischen Editor** und nehmen
+  Sie einen der beiden Wege oben, oder legen Sie ein Lesezeichen auf die
+  Adresse der Seite, zum Beispiel
+  `https://survey.example.org/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=123456`
+  (mit Ihrem Server und Ihrer Umfrage-ID).
+
+ Dafür brauchen Sie das
 Recht, die Antworten der Umfrage zu lesen; fehlt der Eintrag, wenden Sie sich
 an die Person, der die Umfrage gehört, oder an die LimeSurvey-Administration.
 Die Seite funktioniert wie die Seite der Antworten:

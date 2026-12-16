@@ -17,6 +17,10 @@ const checks = [
     path: "plugin/MediaRecordingQuestion/config.xml",
     pattern: new RegExp(`<version>${version.replace(/\./g, "\\.")}</version>`),
   },
+  ...["mediarecording_audio", "mediarecording_video"].map((theme) => ({
+    path: `plugin/MediaRecordingQuestion/question-themes/${theme}/survey/questions/answer/shortfreetext/config.xml`,
+    pattern: new RegExp(`<version>${version.replace(/\./g, "\\.")}</version>`),
+  })),
   {
     path: "upload-service/openapi.yaml",
     pattern: new RegExp(`^  version: ${version.replace(/\./g, "\\.")}$`, "m"),

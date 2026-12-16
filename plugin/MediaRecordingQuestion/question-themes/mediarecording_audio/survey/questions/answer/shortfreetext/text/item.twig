@@ -1,0 +1,10 @@
+{#
+    The MediaRecordingQuestion plugin replaces this answer with its recorder
+    (views/recorder-shell.html) in beforeQuestionRender, exactly as for a
+    Short free text question with "Record the answer". This fallback only
+    keeps a saved answer when the plugin is inactive.
+#}
+<div class='{{ coreClass }} {{ extraclass }}'>
+    <input type="hidden" name="{{ name|default('') }}" id="answer{{ name|default('') }}" value="{{ dispVal|default(value|default('')) }}" />
+    <p class="text-muted">This recording question needs the MediaRecordingQuestion plugin.</p>
+</div>

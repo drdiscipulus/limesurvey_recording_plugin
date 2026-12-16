@@ -166,6 +166,16 @@ the new names.
 
 ### Steps For A 1.2.0 Installation
 
+> **Next release (unreleased, branch `feature/recording_question_types`).**
+> The question types `Audio recording` / `Video recording` come back for the
+> classic editor under the same theme names `mediarecording_audio` /
+> `mediarecording_video`, and the plugin installs them itself, replacing the
+> 1.x theme files (other files left in those theme folders are not used). A
+> 1.x question with one of these types then records again without step 4.1
+> and step 5; its maximum duration and re-recording settings use the same
+> names as in 1.x. This has not yet been tried with a real 1.2.0 survey:
+> check each question in the survey preview.
+
 The console commands `convert` and `presets` do not exist in 1.2.0 or 2.0.0,
 so recording questions are converted by hand after the update. Until a
 question is converted, respondents see a plain text field instead of the

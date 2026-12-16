@@ -131,6 +131,7 @@ try {
     # Recording questions created in LimeSurvey's new and classic editor.
     Invoke-Checked 'node' @('tests/integration/new-editor.cjs')
     Invoke-Checked 'node' @('tests/integration/classic-editor.cjs')
+    Invoke-Checked 'node' @('tests/integration/question-types.cjs')
     # Disk protection (pause, banner, mail) and the orphan cleanup command.
     Invoke-Checked 'node' @('tests/integration/storage-pause.cjs')
     # Re-recorded answers: replaced takes go when the response is submitted.

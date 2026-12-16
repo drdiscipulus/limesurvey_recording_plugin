@@ -115,6 +115,10 @@ async function recordAndSave(page) {
     await recordSetting.scrollIntoViewIfNeeded();
     const savedAttribute = (name, value) => () => fixture('attributes', `--sid=${sid}`)[code].attributes[name] === value;
     await chooseOption(editor, recordSetting, 'Audio recording', savedAttribute('mrq_recording', 'audio'));
+    // Picture for the survey authors' guide (docs/images/create-new-editor.png).
+    await editor.mouse.move(0, 0);
+    await recordSetting.scrollIntoViewIfNeeded();
+    await editor.screenshot({path: 'test-results/create-new-editor.png'});
     // Quality High: unprocessed audio for acoustic analysis.
     const qualitySetting = editor.getByText('Quality', {exact: true}).first();
     await qualitySetting.scrollIntoViewIfNeeded();

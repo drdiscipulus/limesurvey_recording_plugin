@@ -164,6 +164,21 @@ class TestFixtureCommand extends CConsoleCommand
         echo json_encode($out) . "\n";
     }
 
+    /** Question types test: the plugin's question themes registered in LimeSurvey. */
+    public function actionQuestionThemes()
+    {
+        $out = array();
+        foreach (QuestionTheme::model()->findAll() as $theme) {
+            if (strpos((string) $theme->name, 'mediarecording_') === 0) {
+                $out[$theme->name] = array(
+                    'title' => $theme->title, 'type' => $theme->question_type, 'group' => $theme->group,
+                    'extends' => $theme->extends, 'visible' => $theme->visible, 'xml_path' => $theme->xml_path,
+                );
+            }
+        }
+        echo json_encode($out) . "\n";
+    }
+
     /** Storage pause test: forget cached /health answers of the plugin. */
     public function actionFlushCache()
     {

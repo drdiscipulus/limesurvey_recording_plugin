@@ -14,6 +14,58 @@ foreach (array(array('S', 'shortfreetext', ''), array('S', 'shortfreetext', 'yes
     assertSameValue(null, call_user_func_array(array('MediaRecordingQuestion_QuestionVariant', 'fromMarker'), $case), 'No recording for ' . json_encode($case));
 }
 
+// Question types "Audio/Video recording": the theme fixes the media and wins over a marker value.
+$variant = 'MediaRecordingQuestion_QuestionVariant';
+assertSameValue($variant::AUDIO, $variant::fromTheme('S', 'mediarecording_audio'), 'Audio question type.');
+assertSameValue($variant::VIDEO, $variant::fromTheme('S', ' mediarecording_video '), 'Video question type, untrimmed.');
+assertSameValue(null, $variant::fromTheme('T', 'mediarecording_audio'), 'Only on Short free text.');
+assertSameValue(null, $variant::fromTheme('S', 'shortfreetext'), 'The core theme fixes nothing.');
+assertSameValue($variant::VIDEO, $variant::resolve('S', 'mediarecording_video', 'audio'), 'The theme wins over a contradicting marker.');
+assertSameValue($variant::AUDIO, $variant::resolve('S', 'mediarecording_audio', ''), 'The theme needs no marker.');
+assertSameValue($variant::AUDIO, $variant::resolve('S', 'shortfreetext', 'audio'), 'Without a theme the marker decides.');
+assertSameValue(null, $variant::resolve('S', 'shortfreetext', ''), 'Plain Short free text does not record.');
+assertSameValue(null, $variant::resolve('S', 'browserdetect', 'video'), 'Other themes do not record.');
+
+// The bundled themes extend Short free text, carry their own name and are
+// installed into the user theme directory once per content change.
+$pluginDirectory = dirname(__DIR__, 2) . '/plugin/MediaRecordingQuestion';
+foreach ($variant::themes() as $themeName => $themeVariant) {
+    $xml = simplexml_load_file($pluginDirectory . '/question-themes/' . $themeName . '/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/config.xml');
+    assertSameValue($themeName, (string) $xml->metadata->name, $themeName . ' config names itself.');
+    assertSameValue('S', (string) $xml->metadata->questionType, $themeName . ' extends Short free text.');
+    assertSameValue('Recordings', (string) $xml->metadata->group, $themeName . ' is grouped under Recordings.');
+    // One attribute only (LimeSurvey 7.13 fails on an extended theme without any): "Record the answer" with its own media.
+    assertSameValue(1, count($xml->attributes->attribute), $themeName . ' repeats only "Record the answer".');
+    assertSameValue($variant::MARKER_ATTRIBUTE, (string) $xml->attributes->attribute->name, $themeName . ' attribute is the marker.');
+    assertSameValue($variant::media($themeVariant), (string) $xml->attributes->attribute->default, $themeName . ' marker default is its media.');
+}
+$installer = new class ($pluginDirectory, sys_get_temp_dir() . '/mrq-themes-' . getmypid()) extends MediaRecordingQuestion_QuestionThemeInstaller {
+    /** @var string[] */
+    public $registered = array();
+
+    protected function isRegistered($name)
+    {
+        return in_array($name, $this->registered, true);
+    }
+
+    protected function register($xmlDirectory)
+    {
+        $this->registered[] = basename(dirname($xmlDirectory, 4));
+    }
+};
+$targetRoot = sys_get_temp_dir() . '/mrq-themes-' . getmypid();
+assertSameValue(array(), $installer->ensureInstalled(), 'Themes install without problems.');
+assertSameValue(array('mediarecording_audio', 'mediarecording_video'), $installer->registered, 'Both themes are registered.');
+assertTrue(is_file($targetRoot . '/mediarecording_video/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/text/item.twig'), 'Theme files are copied.');
+assertSameValue(false, $installer->ensureTheme('mediarecording_video'), 'An unchanged installed theme is left alone.');
+file_put_contents($targetRoot . '/mediarecording_video/' . MediaRecordingQuestion_QuestionThemeInstaller::FINGERPRINT_FILE, "old\n");
+assertSameValue(true, $installer->ensureTheme('mediarecording_video'), 'Changed theme files are installed again.');
+$cleanup = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($targetRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($cleanup as $item) {
+    $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+}
+rmdir($targetRoot);
+
 // Shell: one template for both variants.
 $shell = function (array $overrides) {
     return MediaRecordingQuestion_RecorderShell::render($overrides + array(
