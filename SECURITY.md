@@ -27,8 +27,8 @@ to be.
 
 | Version | Security fixes |
 | --- | --- |
-| 2.0.x | yes |
-| older | no; update to the newest 2.0.x release ([Updating](docs/admin/upgrade.md)) |
+| 2.2.x | yes |
+| older | no; update to the newest 2.2.x release ([Updating](docs/admin/upgrade.md)) |
 
 ## Scope
 

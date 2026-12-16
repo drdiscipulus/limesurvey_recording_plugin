@@ -7,7 +7,7 @@ release.
 
 ## Supported Versions
 
-Only the newest release line receives fixes (currently 2.0.x, see
+Only the newest release line receives fixes (currently 2.2.x, see
 [SECURITY.md](SECURITY.md)). Which LimeSurvey, PHP, database and browser
 versions are tested is listed in
 [Compatibility](docs/admin/compatibility.md); update that page whenever a
