@@ -78,15 +78,19 @@ async function recordAndSave(page) {
 
     // 4. The new editor opens the question read-only ("not supported") and keeps its type.
     const editor = await (await login(browser, undefined, undefined, {viewport: {width: 1500, height: 1100}})).page;
-    const apiStatuses = [];
-    editor.on('response', response => { if (response.url().includes('/rest/v1/questionThemeAttribute')) apiStatuses.push(response.status()); });
+    // LimeSurvey 7.13 answered its settings call (questionThemeAttribute) with 500
+    // for every question when a theme declared no attribute; 7.12 does not make that call.
+    const failedApiCalls = [];
+    editor.on('response', response => {
+      if (response.url().includes('/rest/v1/') && response.status() >= 500) failedApiCalls.push(`${response.status()} ${response.url()}`);
+    });
     await editor.goto(`${base}/index.php/editorLink/index?route=survey%2F${sid}`);
     await editor.waitForURL(/\/editor\//);
     await editor.waitForLoadState('networkidle');
     await editor.getByText('Please say a few words.').first().click();
     await expect(editor.getByText("This question type isn't supported in the new editor yet", {exact: false})).toBeVisible({timeout: 15000});
     await editor.screenshot({path: 'test-results/question-types-new-editor.png'});
-    assert.ok(apiStatuses.length > 0 && apiStatuses.every(status => status === 200), `the new editor's settings endpoint works with the question types installed (${apiStatuses})`);
+    assert.deepEqual(failedApiCalls, [], 'the new editor\'s REST calls work with the question types installed');
     await editor.waitForTimeout(2000);
     assert.equal(fixture('attributes', `--sid=${sid}`)[code].theme, 'mediarecording_video', 'opening it in the new editor keeps the type');
     await editor.context().close();
