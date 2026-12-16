@@ -17,6 +17,7 @@ class RecordingsDemoCommand extends CConsoleCommand
     public const SURVEY_ID = 800001;
     public const ATTRIBUTE_SURVEY_ID = 800003;
     public const PRESETS_SURVEY_ID = 800004;
+    public const TYPES_SURVEY_ID = 800005;
 
     /** Page names of the demo surveys, in English and German. */
     public const PAGE_NAMES = array('en' => 'Page %d', 'de' => 'Seite %d');
@@ -99,6 +100,38 @@ class RecordingsDemoCommand extends CConsoleCommand
             if ($reader) {
                 $this->grantSurveyPermissions((int) $reader->uid, $sid, array('survey' => array(1, 0), 'responses' => array(1, 0)));
             }
+        }
+        echo json_encode(array('sid' => $sid, 'questions' => $this->questionFields($sid))) . PHP_EOL;
+    }
+
+    /**
+     * "Recording demo" (800005): the classic editor's question types Audio
+     * recording and Video recording, and a Short text question with "Record
+     * the answer" = video (the new editor's way); activated.
+     */
+    public function actionTypesSurvey()
+    {
+        $sid = self::TYPES_SURVEY_ID;
+        require_once '/var/www/html/upload/plugins/MediaRecordingQuestion/MediaRecordingQuestion.php';
+        $problems = MediaRecordingQuestion_QuestionThemeInstaller::forLimeSurvey('/var/www/html/upload/plugins/MediaRecordingQuestion')->ensureInstalled();
+        if ($problems !== array()) {
+            throw new RuntimeException('Question types not installed: ' . implode('; ', $problems));
+        }
+        if (!Survey::model()->findByPk($sid)) {
+            $this->createSurvey($sid, array('en' => 'Recording demo', 'de' => 'Aufnahme-Demo'), array('anonymized' => 'N'));
+            // code, question theme, "Record the answer", English text, German text
+            $questions = array(
+                array('TYPEAUDIO', 'mediarecording_audio', '', 'Question type Audio recording: tell us about your day.', 'Fragetyp Audio recording: Erzählen Sie von Ihrem Tag.'),
+                array('TYPEVIDEO', 'mediarecording_video', '', 'Question type Video recording: say hello to the camera.', 'Fragetyp Video recording: Sagen Sie Hallo in die Kamera.'),
+                array('SHORTVIDEO', 'shortfreetext', 'video', 'Short text with "Record the answer" = Video: wave at the camera.', 'Kurzer Text mit „Antwort aufnehmen“ = Video: Winken Sie in die Kamera.'),
+            );
+            foreach ($questions as $order => list($code, $theme, $marker, $english, $german)) {
+                $group = $this->addGroup($sid, $order, self::pageNames($order));
+                $question = $this->addQuestion($sid, $group->gid, $code, array('en' => $english, 'de' => $german), array('mrq_recording' => $marker));
+                $question->question_theme_name = $theme;
+                $this->saveModel($question);
+            }
+            $this->activateSurvey($sid);
         }
         echo json_encode(array('sid' => $sid, 'questions' => $this->questionFields($sid))) . PHP_EOL;
     }
