@@ -53,27 +53,6 @@ by LimeSurvey's survey permissions.
 
 ## Deployment
 
-```mermaid
-flowchart LR
-  B["Browser<br/>(respondent, researcher)"]
-  P["Reverse proxy<br/>(HTTPS)"]
-  LS["LimeSurvey + plugin"]
-  DB[("LimeSurvey database")]
-  US["Upload service"]
-  V[("Storage volume<br/>recordings + state")]
-  C["Retention cleanup<br/>(scheduled)"]
-  O["Orphan clean-up<br/>mediarecording orphans (scheduled)"]
-  B -->|"survey, Recordings page"| P
-  B -->|"/mrq-upload: uploads"| P
-  P --> LS
-  P --> US
-  LS --- DB
-  LS -->|"internal network:<br/>admin API"| US
-  US --- V
-  C --- V
-  O --> LS
-```
-
 1. The plugin renders a recording question with a short-lived upload grant
    signed with a secret it shares with the upload service.
 2. The browser uploads the recording through the reverse proxy to the upload
