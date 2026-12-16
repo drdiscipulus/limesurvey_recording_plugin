@@ -8,10 +8,18 @@
    * apply. LimeSurvey adds the plugin's question attributes to every Short
    * free text question, so an ordinary text question shows only "Record the
    * answer"; the other recording settings appear once it is set to audio or
-   * video. Sections left empty are hidden, and the recording section is moved
-   * right after the general settings.
+   * video. The question types "Audio recording" / "Video recording" fix the
+   * media themselves: they show all recording settings and hide "Record the
+   * answer", so the two cannot disagree. Sections left empty are hidden, and
+   * the recording section is moved right after the general settings.
    */
   var MARKER = "mrq_recording";
+  var RECORDING_THEMES = ["mediarecording_audio", "mediarecording_video"];
+
+  function isRecordingTheme() {
+    var themeInput = document.getElementById("question_theme_name") || document.querySelector("[name='question[question_theme_name]']");
+    return Boolean(themeInput) && RECORDING_THEMES.indexOf(themeInput.value) !== -1;
+  }
 
   function attributeName(input) {
     var match = /\[(mrq_[a-z_]+)\]$/.exec(input.name || "");
@@ -39,9 +47,10 @@
       return;
     }
     var marker = inputs.filter(function (input) { return attributeName(input) === MARKER; })[0];
-    var recording = Boolean(marker) && marker.value !== "";
+    var themed = isRecordingTheme();
+    var recording = themed || (Boolean(marker) && marker.value !== "");
     inputs.forEach(function (input) {
-      block(input).hidden = attributeName(input) !== MARKER && !recording;
+      block(input).hidden = attributeName(input) === MARKER ? themed : !recording;
     });
     Array.prototype.forEach.call(document.querySelectorAll(".panel-advancedquestionsettings"), function (section) {
       if (section.querySelector("[name*='[mrq_']") === null) {

@@ -14,6 +14,65 @@ foreach (array(array('S', 'shortfreetext', ''), array('S', 'shortfreetext', 'yes
     assertSameValue(null, call_user_func_array(array('MediaRecordingQuestion_QuestionVariant', 'fromMarker'), $case), 'No recording for ' . json_encode($case));
 }
 
+// Question types "Audio/Video recording": the theme fixes the media and wins over a marker value.
+$variant = 'MediaRecordingQuestion_QuestionVariant';
+assertSameValue($variant::AUDIO, $variant::fromTheme('S', 'mediarecording_audio'), 'Audio question type.');
+assertSameValue($variant::VIDEO, $variant::fromTheme('S', ' mediarecording_video '), 'Video question type, untrimmed.');
+assertSameValue(null, $variant::fromTheme('T', 'mediarecording_audio'), 'Only on Short free text.');
+assertSameValue(null, $variant::fromTheme('S', 'shortfreetext'), 'The core theme fixes nothing.');
+// The marker counts only on the core theme, so a value left on a question type cannot contradict it.
+assertSameValue(null, $variant::fromMarker('S', 'mediarecording_video', 'audio'), 'A leftover marker on a question type is ignored.');
+assertSameValue($variant::AUDIO, $variant::fromMarker('S', 'shortfreetext', 'audio'), 'On the core theme the marker decides.');
+assertSameValue(null, $variant::fromMarker('S', 'browserdetect', 'video'), 'Other themes do not record.');
+
+// The bundled themes extend Short free text, carry their own name and are
+// installed into the user theme directory once per content change.
+$pluginDirectory = dirname(__DIR__, 2) . '/plugin/MediaRecordingQuestion';
+foreach ($variant::themes() as $themeName => $themeVariant) {
+    $xml = simplexml_load_file($pluginDirectory . '/question-themes/' . $themeName . '/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/config.xml');
+    assertSameValue($themeName, (string) $xml->metadata->name, $themeName . ' config names itself.');
+    assertSameValue('S', (string) $xml->metadata->questionType, $themeName . ' extends Short free text.');
+    assertSameValue('Recordings', (string) $xml->metadata->group, $themeName . ' is grouped under Recordings.');
+    // One attribute only (LimeSurvey 7.13 fails on an extended theme without any): "Record the answer" with its own media.
+    assertSameValue(1, count($xml->attributes->attribute), $themeName . ' repeats only "Record the answer".');
+    assertSameValue($variant::MARKER_ATTRIBUTE, (string) $xml->attributes->attribute->name, $themeName . ' attribute is the marker.');
+    assertSameValue($variant::media($themeVariant), (string) $xml->attributes->attribute->default, $themeName . ' marker default is its media.');
+    $preview = $pluginDirectory . '/question-themes/' . $themeName . '/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/assets/' . (string) $xml->files->preview->filename;
+    assertTrue(is_file($preview) && getimagesize($preview) !== false, $themeName . ' has its preview picture for the type selector.');
+}
+// The two theme folders differ only in config.xml and the preview picture; the templates are the same.
+foreach (array('answer.twig', 'answers.twig', 'text/item.twig') as $template) {
+    $folder = $pluginDirectory . '/question-themes/%s/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/' . $template;
+    assertSameValue(file_get_contents(sprintf($folder, 'mediarecording_audio')), file_get_contents(sprintf($folder, 'mediarecording_video')), $template . ' is the same in both themes.');
+}
+$installer = new class ($pluginDirectory, sys_get_temp_dir() . '/mrq-themes-' . getmypid()) extends MediaRecordingQuestion_QuestionThemeInstaller {
+    /** @var string[] */
+    public $registered = array();
+
+    protected function isRegistered($name)
+    {
+        return in_array($name, $this->registered, true);
+    }
+
+    protected function register($name, $xmlDirectory)
+    {
+        assertTrue(is_file($xmlDirectory . '/config.xml'), $name . ' is registered from its copied config.xml.');
+        $this->registered[] = $name;
+    }
+};
+$targetRoot = sys_get_temp_dir() . '/mrq-themes-' . getmypid();
+assertSameValue(array(), $installer->ensureInstalled(), 'Themes install without problems.');
+assertSameValue(array('mediarecording_audio', 'mediarecording_video'), $installer->registered, 'Both themes are registered.');
+assertTrue(is_file($targetRoot . '/mediarecording_video/' . MediaRecordingQuestion_QuestionThemeInstaller::XML_SUBPATH . '/text/item.twig'), 'Theme files are copied.');
+assertSameValue(false, $installer->ensureTheme('mediarecording_video'), 'An unchanged installed theme is left alone.');
+file_put_contents($targetRoot . '/mediarecording_video/' . MediaRecordingQuestion_QuestionThemeInstaller::FINGERPRINT_FILE, "old\n");
+assertSameValue(true, $installer->ensureTheme('mediarecording_video'), 'Changed theme files are installed again.');
+$cleanup = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($targetRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($cleanup as $item) {
+    $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+}
+rmdir($targetRoot);
+
 // Shell: one template for both variants.
 $shell = function (array $overrides) {
     return MediaRecordingQuestion_RecorderShell::render($overrides + array(
@@ -51,6 +110,15 @@ foreach ($definitions as $name => $definition) {
         assertTrue(array_key_exists($definition['default'], $definition['options']), $name . ' default is an option.');
     }
 }
+// One settings section: the technical check only applies to recording
+// questions, so its settings come last in "Recording", after Quality.
+$sortorders = array();
+foreach ($definitions as $name => $definition) {
+    assertSameValue('Recording', $definition['category'], $name . ' is in the section Recording.');
+    $sortorders[$name] = $definition['sortorder'];
+}
+asort($sortorders);
+assertSameValue(array('mrq_quality', 'mrq_technical_check', 'mrq_screenout_url'), array_slice(array_keys($sortorders), -3), 'Technical check and screen-out URL follow Quality.');
 $forLimeSurvey = MediaRecordingQuestion_RecordingAttributes::forLimeSurvey(function ($text) {
     return 'T:' . $text;
 });

@@ -50,13 +50,13 @@ class MediaRecordingQuestion_RecordingAttributes
                 'help' => 'Standard suits transcription (for example with Whisper) and viewing. High is only for analysis: audio without browser noise suppression, echo cancellation and gain control for acoustic voice analysis (Praat, openSMILE), so recordings from noisy rooms sound worse than Standard; video in 720p at 30 fps for facial expression analysis (face frontal, light from the front, best 1-2 minutes, larger files).',
             ),
             'mrq_technical_check' => array(
-                'category' => 'Technical check', 'sortorder' => 200, 'inputtype' => 'switch', 'default' => '0',
+                'category' => 'Recording', 'sortorder' => 50, 'inputtype' => 'switch', 'default' => '0',
                 'options' => array('0' => 'No', '1' => 'Yes'),
                 'caption' => 'Use as technical check',
                 'help' => 'Place this question at the start of the survey. Respondents continue only after a saved recording of at least 3 seconds with audible sound. After a proven technical failure they can end the study and are screened out.',
             ),
             'mrq_screenout_url' => array(
-                'category' => 'Technical check', 'sortorder' => 220, 'inputtype' => 'text', 'default' => '',
+                'category' => 'Recording', 'sortorder' => 60, 'inputtype' => 'text', 'default' => '',
                 'caption' => 'Screen-out URL',
                 'help' => 'Respondents who end the study after a technical failure are redirected here, for example to a panel screen-out link. Supports the same placeholders as the survey end URL. Leave empty to show a closing message instead.',
             ),

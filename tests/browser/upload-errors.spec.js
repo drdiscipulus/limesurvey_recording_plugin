@@ -45,7 +45,7 @@ test("failed upload blocks submit until retry succeeds", async ({ page }) => {
   await page.getByRole("button", { name: "Next" }).click();
   await expect.poll(() => page.evaluate(() => window.__submitted)).toBe(false);
 
-  await page.getByRole("button", { name: "Retry" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("[data-mrq-status]")).toHaveText("Recording saved.");
   await expect(page.locator("[data-mrq-file-ref]")).toHaveValue("rec_retry_001");
 });
@@ -57,7 +57,7 @@ test("upload errors show respondent guidance, an error code and retry only when 
     { body: { success: false, error_code: "UPLOAD_GRANT_EXPIRED" }, status: 401,
       text: "Your session has expired. Please reload the page and record your answer again. (Error code: UPLOAD_GRANT_EXPIRED)", retry: false },
     { body: { success: false, error_code: "INTERNAL_ERROR" }, status: 500,
-      text: "A technical problem occurred on our side. Please wait a few minutes and select Retry. (Error code: INTERNAL_ERROR)", retry: true },
+      text: "A technical problem occurred on our side. Please wait a few minutes and select Save again. (Error code: INTERNAL_ERROR)", retry: true },
   ];
   for (const testCase of cases) {
     await page.unrouteAll();
@@ -68,7 +68,7 @@ test("upload errors show respondent guidance, an error code and retry only when 
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator("[data-mrq-root]")).toHaveAttribute("data-mrq-state", "upload_error");
     await expect(page.locator("[data-mrq-status]")).toHaveText(testCase.text);
-    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible({ visible: testCase.retry });
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible({ visible: testCase.retry });
     await expect(page.getByRole("button", { name: "Discard", exact: true })).toBeVisible();
   }
 });
@@ -89,10 +89,10 @@ test("network failures and non-JSON proxy errors remain retryable", async ({ pag
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator("[data-mrq-status]")).toHaveText("The connection to the server was interrupted. Please check your internet connection and select Retry. (Error code: NETWORK)");
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.locator("[data-mrq-status]")).toHaveText("Too many attempts in a short time. Please wait a minute and select Retry. (Error code: HTTP 429)");
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.locator("[data-mrq-status]")).toHaveText("The connection to the server was interrupted. Please check your internet connection and select Save again. (Error code: NETWORK)");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator("[data-mrq-status]")).toHaveText("Too many attempts in a short time. Please wait a minute and select Save again. (Error code: HTTP 429)");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("[data-mrq-status]")).toHaveText("Recording saved.");
   await expect(page.locator("[data-mrq-file-ref]")).toHaveValue("rec_network_retry_01");
 });

@@ -87,9 +87,14 @@ async function installMediaMocks(page, options = {}) {
       get() { return this.__mockStream || null; },
       set(value) { this.__mockStream = value; },
     });
-    for (const [key, value] of Object.entries({readyState: 4, videoWidth: 640, videoHeight: 480})) {
+    const cameraSize = mockOptions.cameraSize || {width: 640, height: 480};
+    // Live camera elements report the camera size; others the 300 x 150 an unloaded video has.
+    const isLive = (element) => !!element.__mockStream;
+    for (const [key, value] of Object.entries({readyState: 4})) {
       Object.defineProperty(window.HTMLVideoElement.prototype, key, {configurable: true, get: () => value});
     }
+    Object.defineProperty(window.HTMLVideoElement.prototype, 'videoWidth', {configurable: true, get() { return isLive(this) ? cameraSize.width : 300; }});
+    Object.defineProperty(window.HTMLVideoElement.prototype, 'videoHeight', {configurable: true, get() { return isLive(this) ? cameraSize.height : 150; }});
     window.HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
       return setTimeout(() => {
         if (window.__framesReady) { callback(performance.now(), {}); }
@@ -115,7 +120,7 @@ async function installMediaMocks(page, options = {}) {
           getSettings: () => ({ sampleRate: audio.sampleRate || 48000, channelCount: audio.channelCount || 1,
             echoCancellation: audio.echoCancellation !== false, noiseSuppression: audio.noiseSuppression !== false, autoGainControl: audio.autoGainControl !== false }) };
         const videoTrack = { kind: "video", readyState: "live", enabled: true, muted: false, stop() { this.readyState = "ended"; },
-          getSettings: () => ({ width: ideal(video.width) || 640, height: ideal(video.height) || 480, frameRate: ideal(video.frameRate) || 30 }) };
+          getSettings: () => ({ width: ideal(video.width) || cameraSize.width, height: ideal(video.height) || cameraSize.height, frameRate: ideal(video.frameRate) || 30 }) };
         window.__tracks.push(audioTrack, videoTrack);
 
         stream.getTracks = () => [audioTrack, videoTrack];
@@ -250,6 +255,10 @@ async function loadFixture(page, variant = "audiorecording", options = {}) {
   `);
 
   if (!options.realMedia) { await installMediaMocks(page, options.mediaMocks || {}); }
+  // Most tests click as fast as a script can; the touch-safety tests pass
+  // options.timing to keep the real delays (media-recording-touch-safety.js).
+  await page.evaluate((timing) => { window.MediaRecordingQuestionTiming = timing; },
+    options.timing || { armingDelayMs: 0, confirmDelayMs: 0 });
   await page.addStyleTag({ path: questionCss });
   for (const script of frontendScripts) {
     await page.addScriptTag({ path: script });
@@ -306,9 +315,20 @@ async function recordTake(page, holdMs = 300) {
   await expect(page.locator("[data-mrq-root]")).toHaveAttribute("data-mrq-state", "stopped");
 }
 
+/** The open in-page Discard/Delete confirmation (there is at most one). */
+function confirmDialog(page) {
+  return page.locator("dialog.mrq__confirm[open]");
+}
+
+/** Answer the in-page confirmation: "yes" confirms, "keep" cancels. */
+async function answerConfirm(page, choice) {
+  await confirmDialog(page).locator(`[data-mrq-confirm=${choice}]`).click();
+  await expect(confirmDialog(page)).toHaveCount(0);
+}
+
 async function discardTake(page) {
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await answerConfirm(page, "yes");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
 }
 
@@ -322,4 +342,6 @@ module.exports = {
   useSurveyOrigin,
   recordTake,
   discardTake,
+  confirmDialog,
+  answerConfirm,
 };

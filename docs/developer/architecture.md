@@ -27,7 +27,7 @@ plugin/MediaRecordingQuestion/
   MediaRecordingQuestion.php        LimeSurvey hooks and service wiring
   commands/MediaRecordingCommand.php  console: orphans (the work is in services/)
   helpers/                          small pure classes without LimeSurvey state
-    QuestionVariant.php             audio/video variants, the "Record the answer" attribute
+    QuestionVariant.php             audio/video variants, the "Record the answer" attribute and the two question themes
     RecordingAttributes.php         the recording question attributes
     QualityPresets.php              Standard/High presets, duration cap, size limit
     Environment.php                 MEDIA_RECORDING_* variables, the only configuration
@@ -35,6 +35,7 @@ plugin/MediaRecordingQuestion/
     ByteFormat.php                  sizes for people (decimal units)
   services/
     QuestionContextResolver.php     which questions record, question context
+    QuestionThemeInstaller.php      copies and registers the question types Audio/Video recording
     SurveySession.php               reads LimeSurvey's runtime survey session
     ResponseSubject.php             opaque response subject (binds uploads to a response)
     QuestionConfigBuilder.php       browser configuration per question
@@ -66,6 +67,8 @@ plugin/MediaRecordingQuestion/
   assets/src/js/                    browser modules, see section 6; the Recordings
                                     page script and the admin script
   assets/src/css/media-recording-question.css
+  question-themes/                  question types Audio/Video recording (classic editor);
+                                    only config.xml, fallback templates, preview picture
   locale/                           gettext translations of admin texts
 
 upload-service/
@@ -120,7 +123,20 @@ The plugin subscribes to three events, without core patches:
 
 The plugin question attribute `mrq_recording` ("Record the answer" =
 `audio` / `video`) on a Short free text question with LimeSurvey's own theme
-decides the variant; both editors edit it.
+decides the variant; both editors edit it. In the classic editor authors can
+instead choose the question types "Audio recording" / "Video recording":
+question themes `mediarecording_audio` / `mediarecording_video` that extend
+Short free text (`question-themes/`), fix the media and win over the
+attribute, which counts only on the core theme (`QuestionVariant::fromTheme`,
+`fromMarker`; `QuestionContextResolver` checks the theme first, without a
+query). `QuestionThemeInstaller` copies and
+registers them in LimeSurvey's user question theme directory on activation
+and when the classic question editor opens, and skips that while a
+fingerprint of the files is unchanged. Each theme repeats `mrq_recording`
+with its own media as its only attribute, because LimeSurvey 7.13's settings
+endpoint for the new editor fails on an extended theme without attributes.
+The new editor cannot edit these themes (read-only, "not supported");
+see [decisions/new-editor.md](decisions/new-editor.md).
 `QuestionContextResolver::resolveVariantFromQuestionModel()` is the single
 decision point for bootstrap, posted-answer validation and the Recordings
 page. All recording settings are plugin attributes on Short free text
@@ -210,11 +226,13 @@ each module uses only modules loaded before it and attaches itself to
 | `upload-service` | HTTP contract and mapping of error codes to respondent guidance |
 | `recovery-store` | same-tab recovery of saved and pending references |
 | `technical-check` | technical-check rules and the end-study panel |
+| `touch-safety` | arming delay for buttons that just appeared, in-page confirmation for Discard and Delete |
+| `layout-debug` | optional layout panel for phones (`?mrqdebug=1`); uses no other module |
 | `question` | the per-question controller: setup, state, cleanup; shares its helpers as `ControllerSupport` |
 | `status-view` | controller extension: translated labels, status line, notices, technical-check panel |
 | `capture` | controller extension: devices, countdown, `MediaRecorder`, timer and duration stop |
 | `review` | controller extension: preview playback of a finished take |
-| `answer` | controller extension: upload, retry, replacement, deletion, the LimeSurvey answer field |
+| `answer` | controller extension: upload (also as retry), replacement, cancel, discard, deletion, the LimeSurvey answer field |
 | `bootstrap` | creates controllers from the plugin configuration, guards the survey form |
 
 Lifecycle:
@@ -231,10 +249,26 @@ Lifecycle:
   keep the recording. A play-attempt counter ignores late `play()` results.
 - `Save` uploads with an Idempotency-Key; `credentials: "omit"` keeps
   LimeSurvey cookies away from the upload service. Error codes from the service
-  map to translated guidance with a visible error code; Retry is offered only
-  where retrying can help.
+  map to translated guidance with a visible error code; after a failure `Save`
+  is offered again only where retrying can help.
 - During replacement the previous answer stays in the field until the new
   upload succeeds; cancellation or failure never erases a valid answer.
+- Buttons are touch-safe (GitHub issue #2). Every action is its own element
+  with a fixed label: `cancel`, `discard` and `delete` are separate, and Save
+  is one `upload` element for the first attempt and for retries. The shell
+  has a primary row with two fixed cells (the stylesheet assigns each action
+  its cell; no state shows two actions of one cell) and a danger row below a
+  divider for the three destructive actions, in the left cell, away from
+  Finish and Save. The primary row keeps its height when empty, and notices
+  are placed below the buttons, so neither moves them. Above the buttons,
+  live camera and recorded take share one box in the camera's shape (set from the live stream, kept after Finish; iOS Safari needs the live element laid out again when the stream changes size at recording start, see `relayoutLivePreview`), video questions reserve
+  the playback bar's row, and the level meter keeps its row once shown. `touch-safety` ignores
+  pointer clicks (`event.detail > 0`) on a button for 400 ms after it became
+  usable or changed its label; keyboard clicks (`detail === 0`) are never
+  delayed. Discard and Delete confirm in an in-page `<dialog>` (Yes disabled
+  for 500 ms, Keep focused, Escape keeps); browsers without `<dialog>` fall
+  back to `window.confirm`. `tests/browser/touch-safety.spec.js` measures
+  which button sits under a tapped point after each transition.
 - On `pagehide` the controller releases devices, timers and listeners without
   changing answers. In the back/forward cache, unfinished preparation is reset
   to Start while finished takes remain reviewable.

@@ -24,7 +24,7 @@ services:
       retries: 30
 
   limesurvey:
-    image: martialblog/limesurvey:7.12.1-261125-apache
+    image: ${MRQ_DEMO_LIMESURVEY_IMAGE:-martialblog/limesurvey:7.12.1-261125-apache}
     depends_on:
       db:
         condition: service_healthy

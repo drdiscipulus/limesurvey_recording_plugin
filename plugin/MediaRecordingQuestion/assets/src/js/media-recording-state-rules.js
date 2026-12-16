@@ -24,24 +24,39 @@
     UPLOAD_ERROR: "upload_error",
   });
 
-  // Every action button, in visual and keyboard order.
-  var ACTIONS = Object.freeze(["start", "pause", "resume", "stop", "play-preview", "rerecord", "delete", "upload", "retry-upload"]);
+  /*
+   * Every action button, in keyboard order. The recorder shell places them
+   * in two zones (views/recorder-shell.html, touch-safety layout):
+   * - primary row, slot 1: start, pause, resume, play-preview
+   * - primary row, slot 2: stop, upload, rerecord
+   * - danger row below a divider: cancel, discard, delete
+   * Each action has one fixed meaning, label and cell, and no state shows two
+   * actions of the same cell, so a destructive action never appears where a
+   * primary action was a tap earlier (GitHub issue #2).
+   */
+  var ACTIONS = Object.freeze([
+    "start", "pause", "resume", "play-preview", "stop", "upload", "rerecord",
+    "cancel", "discard", "delete",
+  ]);
+
+  // Actions that lose a take or a saved recording; they live in the danger row.
+  var DESTRUCTIVE_ACTIONS = Object.freeze(["cancel", "discard", "delete"]);
 
   // Candidate actions per state; buttonStates() narrows them further.
   var STATE_ACTIONS = Object.freeze({
     idle: ["start"],
-    requesting_permission: ["delete"],
-    preparing: ["delete"],
-    countdown: ["delete"],
+    requesting_permission: ["cancel"],
+    preparing: ["cancel"],
+    countdown: ["cancel"],
     ready: ["start"],
-    recording: ["pause", "stop", "delete"],
-    paused: ["resume", "stop", "delete"],
-    stopped: ["play-preview", "delete", "upload"],
-    previewing: ["play-preview", "delete", "upload", "retry-upload"],
+    recording: ["pause", "stop", "discard"],
+    paused: ["resume", "stop", "discard"],
+    stopped: ["play-preview", "upload", "discard"],
+    previewing: ["play-preview", "upload", "rerecord", "discard", "delete"],
     uploading: [],
     deleting: [],
     upload_success: ["play-preview", "rerecord", "delete"],
-    upload_error: ["play-preview", "delete", "retry-upload"],
+    upload_error: ["play-preview", "upload", "discard"],
   });
 
   // States in which a recording attempt or operation is unfinished.
@@ -117,6 +132,22 @@
   }
 
   /**
+   * Save is one button for the first upload and for a retry after a failed
+   * one, so its label and cell never change. A technical check never saves a
+   * silent or too-short take; a failed upload is offered again only where a
+   * retry can help.
+   */
+  function isUploadOffered(snapshot) {
+    if (snapshot.state === STATES.STOPPED || isPreviewOf(snapshot, STATES.STOPPED)) {
+      return !snapshot.checkRejected;
+    }
+    if (snapshot.state === STATES.UPLOAD_ERROR || isPreviewOf(snapshot, STATES.UPLOAD_ERROR)) {
+      return snapshot.uploadRetryable;
+    }
+    return false;
+  }
+
+  /**
    * Visibility and enabled state of every action.
    *
    * @param {{state: string, previousTerminalState: string, hasLocalRecording: boolean,
@@ -132,17 +163,16 @@
       var visible = candidates.indexOf(action) !== -1;
 
       if (action === "rerecord") {
-        // Replace is also offered while previewing a saved recording.
-        visible = snapshot.allowReRecord && (visible || isPreviewOf(snapshot, STATES.UPLOAD_SUCCESS));
+        // Replace belongs to a saved recording, also while it is previewed.
+        visible = visible && snapshot.allowReRecord && isSavedView(snapshot);
       } else if (action === "play-preview") {
         visible = visible && snapshot.hasLocalRecording;
       } else if (action === "upload") {
-        // A technical check never saves a silent or too-short take.
-        visible = visible && snapshot.hasLocalRecording && !snapshot.checkRejected &&
-          (snapshot.state === STATES.STOPPED || isPreviewOf(snapshot, STATES.STOPPED));
-      } else if (action === "retry-upload") {
-        visible = visible && snapshot.hasLocalRecording && snapshot.uploadRetryable &&
-          (snapshot.state === STATES.UPLOAD_ERROR || isPreviewOf(snapshot, STATES.UPLOAD_ERROR));
+        visible = visible && snapshot.hasLocalRecording && isUploadOffered(snapshot);
+      } else if (action === "discard") {
+        visible = visible && !isSavedView(snapshot);
+      } else if (action === "delete") {
+        visible = visible && isSavedView(snapshot);
       }
 
       result[action] = {
@@ -166,6 +196,7 @@
   window.MediaRecordingQuestion.StateRules = Object.freeze({
     STATES: STATES,
     ACTIONS: ACTIONS,
+    DESTRUCTIVE_ACTIONS: DESTRUCTIVE_ACTIONS,
     isTerminal: isTerminal,
     isSavedView: isSavedView,
     isQuestionValid: isQuestionValid,

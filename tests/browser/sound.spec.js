@@ -5,6 +5,7 @@ const { expect, test } = require("@playwright/test");
 const {
   loadFixture,
   routeUpload,
+  answerConfirm,
 } = require("./support/recorder-fixture");
 
 for (const variant of ["audiorecording", "videorecording"]) {
@@ -30,8 +31,9 @@ for (const variant of ["audiorecording", "videorecording"]) {
     await expect(warning).toBeHidden();
     await expect(meter).toBeHidden();
 
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Discard", exact: true }).click();
+
+    await answerConfirm(page, "yes");
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await expect(page.locator("[data-mrq-root]")).toHaveAttribute("data-mrq-state", "recording", { timeout: 10000 });
     await page.getByRole("button", { name: "Finish", exact: true }).click();

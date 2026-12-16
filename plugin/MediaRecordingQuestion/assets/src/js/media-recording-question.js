@@ -22,6 +22,7 @@
  * - UploadService: upload transport and error descriptions
  * - RecoveryStore: same-tab recovery of saved references
  * - TechnicalCheck: rules of technical-check questions
+ * - TouchSafety: arming of new buttons, in-page confirmation (issue #2)
  * The bootstrap module creates controllers and guards the survey form.
  */
 (function () {
@@ -35,9 +36,10 @@
   var Recorder = shared.Recorder;
   var StateRules = shared.StateRules;
   var TechnicalCheck = shared.TechnicalCheck;
+  var TouchSafety = shared.TouchSafety;
   var UploadService = shared.UploadService;
 
-  if (!Config || !Dom || !I18n || !LevelMeter || !Recorder || !StateRules || !TechnicalCheck || !UploadService) {
+  if (!Config || !Dom || !I18n || !LevelMeter || !Recorder || !StateRules || !TechnicalCheck || !TouchSafety || !UploadService) {
     throw new Error("MediaRecordingQuestion modules must load before the controller.");
   }
 
@@ -59,10 +61,12 @@
     upload: "uploadRecording",
     "play-preview": "playPreview",
     rerecord: "reRecord",
-    delete: "deleteRecording",
-    "retry-upload": "retryUpload",
+    cancel: "cancelPreparation",
+    discard: "discardRecording",
+    delete: "deleteSavedRecording",
   });
 
+  // Fixed labels; only Preview turns into Pause during playback.
   var BUTTON_LABELS = Object.freeze({
     start: "button_start",
     pause: "button_pause",
@@ -71,7 +75,9 @@
     upload: "button_upload",
     "play-preview": "button_play_preview",
     rerecord: "button_rerecord",
-    "retry-upload": "button_retry_upload",
+    cancel: "button_cancel",
+    discard: "button_discard",
+    delete: "button_delete",
   });
 
   var PREVIEW_EVENTS = ["timeupdate", "loadedmetadata", "durationchange", "ended"];
@@ -122,6 +128,7 @@
     this.hasAnswerFieldBinding = Boolean(binding.answerField);
     this.elements = Dom.collectElements(root, binding);
     this.buttons = Dom.collectButtons(root);
+    this.arming = new TouchSafety.ButtonArming();
     this.currentLanguage = I18n.normalizeLanguage(config.questionLanguage || "en");
     this.levelMeter = new LevelMeter({
       root: root,
@@ -164,6 +171,8 @@
     this.submissionNotice = null;
     this.soundWarning = null;
     this.technicalFailurePanel = null;
+    // An open Discard or Delete confirmation; blocks a second one.
+    this.confirmPending = false;
 
     this.handleActionClick = this.handleActionClick.bind(this);
     this.handlePreviewEnded = this.handlePreviewEnded.bind(this);
@@ -443,11 +452,30 @@
   proto.applyButtonState = function () {
     var buttonStates = StateRules.buttonStates(this.snapshot());
     var buttons = this.buttons;
+    var arming = this.arming;
     this.updateButtonLabels();
     Object.keys(buttons).forEach(function (action) {
       var buttonState = buttonStates[action] || { visible: false, enabled: false };
       buttons[action].hidden = !buttonState.visible;
       buttons[action].disabled = !buttonState.enabled;
+      arming.observe(action, buttons[action]);
+    });
+    this.updateDangerRowVisibility();
+  };
+
+  /**
+   * The danger row (divider plus Cancel, Discard or Delete) is shown only
+   * when it holds a button. The primary row keeps its height even when
+   * empty (CSS), so the danger row never moves up into it.
+   */
+  proto.updateDangerRowVisibility = function () {
+    var row = this.elements.dangerActions;
+    if (!row) {
+      return;
+    }
+    var buttons = this.buttons;
+    row.hidden = !StateRules.DESTRUCTIVE_ACTIONS.some(function (action) {
+      return buttons[action] && !buttons[action].hidden;
     });
   };
 
@@ -595,6 +623,7 @@
       this.preparationController = null;
     }
     this.stopTimer();
+    this.arming.destroy();
     this.discardActiveRecorder();
     this.releaseMediaStream();
     this.clearRecordingArtifacts({ preserveStoredReference: true });

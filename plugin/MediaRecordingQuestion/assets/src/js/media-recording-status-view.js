@@ -54,7 +54,7 @@
     }
   };
 
-  /** Labels that depend on the state: Preview/Pause and Cancel/Discard/Delete. */
+  /** Every button has a fixed label, except Preview, which reads Pause during playback. */
   proto.updateButtonLabels = function () {
     var self = this;
     Object.keys(BUTTON_LABELS).forEach(function (action) {
@@ -62,10 +62,6 @@
     });
     this.setTranslatedText(
       this.buttons["play-preview"], this.state === STATES.PREVIEWING ? "button_pause" : "button_play_preview"
-    );
-    this.setTranslatedText(
-      this.buttons.delete,
-      this.preparationController ? "button_cancel" : (this.isSavedView() ? "button_delete" : "button_discard")
     );
   };
 

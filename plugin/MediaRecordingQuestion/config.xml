@@ -8,7 +8,7 @@
         <author>Jens Schüler</author>
         <authorUrl>https://github.com/drdiscipulus/limesurvey_recording_plugin</authorUrl>
         <license>GPL-3.0-only</license>
-        <version>2.1.0</version>
+        <version>2.2.0</version>
         <apiVersion>6.0</apiVersion>
         <description>
             Plugin for reusable LimeSurvey audio and video recording questions backed by external media uploads.

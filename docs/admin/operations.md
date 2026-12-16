@@ -9,11 +9,22 @@ retention are handled. Settings are listed in the
 ## Recording Questions
 
 A recording question is a core Short free text question with the question setting
-**Record the answer** (see the
+**Record the answer**, or, in the classic editor, a question of the type
+**Audio recording** / **Video recording** (see the
 [survey author guide](../user/survey-authors.md#adding-a-recording-question)).
-LimeSurvey 7's new editor and the classic editor edit it like any other
-question. The plugin adds its settings to every Short free text question; the
+The plugin adds its settings to every Short free text question; the
 classic editor shows only "Record the answer" until a question records.
+
+The two question types are question themes (`mediarecording_audio`,
+`mediarecording_video`) that the plugin copies into LimeSurvey's user
+question theme directory (`upload/themes/question/`) and registers on
+activation and whenever the classic question editor opens, if their files
+changed. LimeSurvey's upload directory must therefore be writable by the web
+server, as LimeSurvey needs anyway; if it is not, LimeSurvey's log gets a
+warning from `plugin.MediaRecordingQuestion` and only the Short free text way
+is available. Do not edit the copies: the plugin overwrites them. Uninstalling
+them under Themes → Question themes is undone the next time the classic
+question editor opens.
 
 ## Media Check (ffmpeg)
 
@@ -59,7 +70,7 @@ free space of the recordings volume with two thresholds:
 | --- | --- | --- |
 | above `MEDIA_RECORDING_MIN_FREE_GB` (default 5) | `ok` | normal operation |
 | below it | `paused` | new participants of surveys with recording questions see "This survey is temporarily unavailable" before the first question; participants already inside continue and upload normally |
-| below `MEDIA_RECORDING_MIN_FREE_BYTES` (default 1 GiB) | `full` | uploads are refused (`507 INSUFFICIENT_STORAGE`); respondents see "storage is full, select Retry in a few minutes" and keep their take in the page |
+| below `MEDIA_RECORDING_MIN_FREE_BYTES` (default 1 GiB) | `full` | uploads are refused (`507 INSUFFICIENT_STORAGE`); respondents see "storage is full, select Save again in a few minutes" and keep their take in the page |
 
 Both are set on the upload service. The gap between them is the room for
 participants who are inside when the pause starts: at the default 4 GB that

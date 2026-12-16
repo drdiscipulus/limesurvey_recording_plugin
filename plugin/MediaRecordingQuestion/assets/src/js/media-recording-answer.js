@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 /*
- * Controller extension. Saving a take as the question's answer: upload, retry, replacement by a new
- * take, deletion, and the native LimeSurvey answer field that carries the
- * signed reference.
+ * Controller extension. Saving a take as the question's answer: upload (also
+ * as a retry), replacement by a new take, cancelling a start, discarding a
+ * take, deleting the saved recording, and the native LimeSurvey answer field
+ * that carries the signed reference.
  * Adds methods to MediaRecordingQuestion.Controller (media-recording-question.js),
  * which must load first; AssetRegistry::FRONTEND_SCRIPTS lists the order.
  */
@@ -16,13 +17,17 @@
   }
   var Config = shared.Config;
   var StateRules = shared.StateRules;
+  var TouchSafety = shared.TouchSafety;
   var UploadService = shared.UploadService;
   var STATES = shared.ControllerSupport.STATES;
   var proto = shared.Controller.prototype;
 
   // ---------------------------------------------------------------------------
-  // Upload, replace, discard and delete
+  // Upload and replace
   // ---------------------------------------------------------------------------
+
+  // States from which Save uploads the take: the first time or as a retry.
+  var UPLOADABLE_STATES = [STATES.STOPPED, STATES.PREVIEWING, STATES.UPLOAD_ERROR];
 
   /** Used by UploadService.upload(). */
   proto.getPreparedUploadPayload = function () {
@@ -30,11 +35,11 @@
   };
 
   proto.uploadRecording = async function () {
-    if (!this.recordingBlob || !this.preparedUpload) {
-      this.markUploadError(this.translate("upload_no_recording_available"));
+    if (UPLOADABLE_STATES.indexOf(this.state) === -1 || this.isSavedView()) {
       return;
     }
-    if (this.state === STATES.UPLOADING) {
+    if (!this.recordingBlob || !this.preparedUpload) {
+      this.markUploadError(this.translate("upload_no_recording_available"));
       return;
     }
 
@@ -54,12 +59,6 @@
       if (failure.code) {
         this.reportTechnicalFailure(this.technicalCheck.codeForUploadError(failure.code));
       }
-    }
-  };
-
-  proto.retryUpload = function () {
-    if (this.state === STATES.UPLOAD_ERROR || (this.state === STATES.PREVIEWING && this.previousTerminalState === STATES.UPLOAD_ERROR)) {
-      this.uploadRecording();
     }
   };
 
@@ -109,20 +108,34 @@
     this.resetToReadyState({ preserveStoredReference: this.hasReplacementReference() });
   };
 
-  /** Cancel preparation, discard a local take, or delete the saved recording. */
-  proto.deleteRecording = function () {
-    if (this.preparationController) {
-      this.preparationController.abort();
-      this.preparationController = null;
-      this.resetToReadyState({ preserveStoredReference: this.hasReplacementReference() });
+  // ---------------------------------------------------------------------------
+  // Cancel, discard and delete (the danger row)
+  // ---------------------------------------------------------------------------
+
+  // States with an unsaved take (or one being recorded) that Discard drops.
+  var DISCARDABLE_STATES = [STATES.RECORDING, STATES.PAUSED, STATES.STOPPED, STATES.PREVIEWING, STATES.UPLOAD_ERROR];
+
+  /** Stop device preparation or the countdown and return to Start. */
+  proto.cancelPreparation = function () {
+    if (!this.preparationController) {
       return;
     }
-    if (this.isSavedView()) {
-      this.deleteSavedRecording();
+    this.preparationController.abort();
+    this.preparationController = null;
+    this.resetToReadyState({ preserveStoredReference: this.hasReplacementReference() });
+  };
+
+  proto.canDiscard = function () {
+    return DISCARDABLE_STATES.indexOf(this.state) !== -1 && !this.isSavedView();
+  };
+
+  /** Drop the current take after confirmation; a saved answer it would replace stays. */
+  proto.discardRecording = async function () {
+    if (!this.canDiscard() || !(await this.confirmDestructive("confirm_discard", "button_discard"))) {
       return;
     }
-    var discardable = [STATES.RECORDING, STATES.PAUSED, STATES.STOPPED, STATES.PREVIEWING, STATES.UPLOAD_ERROR];
-    if (discardable.indexOf(this.state) === -1 || !window.confirm(this.translate("confirm_discard"))) {
+    // The recorder may have moved on while the dialog was open.
+    if (this.destroyed || !this.canDiscard()) {
       return;
     }
     if (this.hasReplacementReference()) {
@@ -137,9 +150,13 @@
     this.resetToReadyState();
   };
 
+  /** Delete the saved recording from the upload service after confirmation. */
   proto.deleteSavedRecording = async function () {
     var reference = this.getStoredFileReference();
-    if (!reference || !window.confirm(this.translate("confirm_delete"))) {
+    if (!reference || !this.isSavedView() || !(await this.confirmDestructive("confirm_delete", "button_delete"))) {
+      return;
+    }
+    if (this.destroyed || !this.isSavedView() || this.getStoredFileReference() !== reference) {
       return;
     }
     this.transitionTo(STATES.DELETING, { statusKey: "status_deleting" });
@@ -165,6 +182,26 @@
     }
   };
 
+  /**
+   * In-page confirmation with a briefly disabled Yes and a focused Keep, so a
+   * stray second tap cannot confirm (see media-recording-touch-safety.js).
+   * Resolves false while another confirmation is open.
+   */
+  proto.confirmDestructive = async function (messageKey, confirmLabelKey) {
+    if (this.confirmPending) {
+      return false;
+    }
+    this.confirmPending = true;
+    try {
+      return await TouchSafety.confirmDestructive(this.root, {
+        message: this.translate(messageKey),
+        confirmLabel: this.translate(confirmLabelKey),
+        keepLabel: this.translate("button_keep"),
+      });
+    } finally {
+      this.confirmPending = false;
+    }
+  };
 
   // ---------------------------------------------------------------------------
   // LimeSurvey answer field

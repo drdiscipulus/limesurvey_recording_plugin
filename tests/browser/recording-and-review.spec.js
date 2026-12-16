@@ -7,6 +7,7 @@ const {
   loadFixture,
   routeUpload,
   uploadBodyText,
+  answerConfirm,
 } = require("./support/recorder-fixture");
 
 test("audio recording uploads and writes the returned file reference", async ({ page }) => {
@@ -70,7 +71,7 @@ test("manual upload mode shows upload button after recording stops", async ({ pa
 
   await expect(page.locator("[data-mrq-status]")).toHaveText("Ready for review.");
   await expect(page.locator("[data-mrq-action='upload']")).toBeVisible();
-  await expect(page.locator("[data-mrq-action='retry-upload']")).toBeHidden();
+  await expect(page.locator("[data-mrq-action='discard']")).toBeVisible();
   await expect(page.locator("[data-mrq-file-ref]")).toHaveValue("");
   expect(uploadRequests).toBe(0);
 
@@ -221,14 +222,14 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await page.getByRole('button', {name:'Preview',exact:true}).click();
     await page.getByRole('button', {name:'Save',exact:true}).click();
     await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state','upload_error');
-    await expect(page.getByRole('button', {name:'Retry',exact:true})).toBeVisible();
+    await expect(page.getByRole('button', {name:'Save',exact:true})).toBeVisible();
     expect(uploads).toBe(1);
     await page.getByRole('button', {name:'Preview',exact:true}).click();
-    await page.getByRole('button', {name:'Retry',exact:true}).click();
+    await page.getByRole('button', {name:'Save',exact:true}).click();
     await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state','upload_error');
     expect(uploads).toBe(2);
-    page.once('dialog', dialog=>dialog.accept());
     await page.getByRole('button', {name:'Discard',exact:true}).click();
+    await answerConfirm(page, 'yes');
     await expect(page.getByRole('button', {name:'Start',exact:true})).toBeVisible();
     await expect(page.locator('.mrq__playback')).toBeHidden();
   });
@@ -262,8 +263,8 @@ for (const variant of ['audiorecording', 'videorecording']) {
     await expect(root).toHaveAttribute('data-mrq-state', 'recording');
     await expect(page.locator('[data-mrq-timer]')).toHaveText('00:00');
     expect(await page.evaluate(() => window.__recorderStartCount)).toBe(1);
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', {name: 'Discard', exact: true}).click();
+    await answerConfirm(page, 'yes');
     await page.getByRole('button', {name: 'Start', exact: true}).click();
     await page.clock.runFor(100);
     await page.getByRole('button', {name: 'Cancel', exact: true}).click();
@@ -317,7 +318,7 @@ for (const variant of ['audiorecording', 'videorecording']) {
       await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', terminal);
       await expect(page.locator('.mrq__notice')).toContainText('Your recording has been kept.');
       await expect(page.getByRole('button', {name:'Preview', exact:true})).toBeEnabled();
-      await expect(page.getByRole('button', {name:terminal === 'upload_success' ? 'Delete' : terminal === 'upload_error' ? 'Retry' : 'Save', exact:true})).toBeEnabled();
+      await expect(page.getByRole('button', {name:terminal === 'upload_success' ? 'Delete' : 'Save', exact:true})).toBeEnabled();
       expect(await page.evaluate(() => !!Object.values(window.MediaRecordingQuestion.controllers)[0].recordingBlob)).toBe(true);
       await expect(page.locator('[data-mrq-file-ref]')).toHaveValue(terminal === 'upload_success' ? 'rec_s1_previous_valid_signature' : '');
       await page.evaluate(() => {
@@ -483,7 +484,7 @@ test("a task marked mrq-prompt stays hidden until the first recording starts", a
 
   // Discarding the take does not hide the task again.
   await page.getByRole("button", { name: "Finish" }).click();
-  await page.locator('[data-mrq-action="delete"]').click();
+  await page.locator('[data-mrq-action="discard"]').click();
   await expect(prompt).toBeVisible();
 });
 
@@ -506,5 +507,5 @@ test("a take shorter than the minimum duration cannot be saved", async ({ page }
 
   await expect(page.locator(".mrq__notice--sound")).toContainText("shorter than 30 seconds");
   await expect(page.locator('[data-mrq-action="upload"]')).toBeHidden();
-  await expect(page.locator('[data-mrq-action="delete"]')).toBeVisible();
+  await expect(page.locator('[data-mrq-action="discard"]')).toBeVisible();
 });

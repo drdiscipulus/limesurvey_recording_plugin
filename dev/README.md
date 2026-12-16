@@ -30,6 +30,17 @@ docker compose -f dev/recordings-demo/docker-compose.yml down -v     # remove wi
 node dev/recordings-demo/screenshots.cjs                             # refresh docs/images
 ```
 
+The survey "Recording demo" (800005) has one question each of the classic
+editor's question types Audio recording and Video recording and a Short text
+question with "Record the answer" = Video, with three seeded responses. To run
+a second demo next to an existing one, for example on another LimeSurvey
+version (same ports, so stop the other one first):
+
+```powershell
+$env:MRQ_DEMO_PROJECT = 'mrq-types-demo'; $env:MRQ_DEMO_LIMESURVEY_IMAGE = 'martialblog/limesurvey:7.13.0-261130-apache'; node dev/recordings-demo/seed.cjs
+docker compose -p mrq-types-demo -f dev/recordings-demo/docker-compose.yml stop
+```
+
 Logins: `admin` / `demo-admin-pass`, `reader` / `demo-reader-pass` (may read
 responses, German interface), `outsider` / `demo-outsider-pass` (no
 permission). LimeSurvey: <http://localhost:8180/index.php/admin>.

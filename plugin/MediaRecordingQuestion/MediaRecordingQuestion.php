@@ -40,6 +40,7 @@ require_once __DIR__ . '/services/ParticipantAdmission.php';
 require_once __DIR__ . '/services/QuestionEditorNotices.php';
 require_once __DIR__ . '/services/OrphanCleanup.php';
 require_once __DIR__ . '/services/Retention.php';
+require_once __DIR__ . '/services/QuestionThemeInstaller.php';
 
 /**
  * LimeSurvey 7 plugin for audio and video recording questions.
@@ -91,6 +92,29 @@ class MediaRecordingQuestion extends PluginBase
         $this->subscribe('beforeToolsMenuRender');
         $this->subscribe('newQuestionAttributes');
         $this->subscribe('afterSurveyComplete');
+        $this->subscribe('beforeActivate');
+    }
+
+    /** Install the question types "Audio recording" / "Video recording" on activation. */
+    public function beforeActivate()
+    {
+        $this->installQuestionThemes();
+    }
+
+    /**
+     * Copy and register the plugin's question themes when they are missing
+     * or outdated. Problems are logged: the Short free text way keeps working.
+     */
+    protected function installQuestionThemes()
+    {
+        try {
+            $problems = MediaRecordingQuestion_QuestionThemeInstaller::forLimeSurvey(__DIR__)->ensureInstalled();
+        } catch (Throwable $error) {
+            $problems = array($error->getMessage());
+        }
+        foreach ($problems as $problem) {
+            Yii::log('MediaRecordingQuestion: question theme not installed (' . $problem . ')', 'warning', 'plugin.MediaRecordingQuestion');
+        }
     }
 
     /**
@@ -265,6 +289,7 @@ class MediaRecordingQuestion extends PluginBase
         $controller = (string) $event->get('controller');
 
         if ($controller === self::CONTROLLER_QUESTION_ADMINISTRATION) {
+            $this->installQuestionThemes();
             $this->getAssetRegistry()->registerAdminAssets();
             $this->questionEditorNotices()->showConfigurationProblems();
             $this->questionEditorNotices()->showQuestionNotices();

@@ -5,6 +5,51 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
+## 2.2.0 - 2026-12-16
+
+### Added
+
+- Question types **Audio recording** and **Video recording** (group
+  "Recordings") in LimeSurvey's classic question editor, next to Short free
+  text with "Record the answer", which stays the only way in the new editor.
+  Both ways share all recording settings, the recorder and the Recordings
+  page. The plugin installs the two question themes itself into LimeSurvey's
+  user question theme directory (on activation and when the classic question
+  editor opens; LimeSurvey's upload directory must be writable). The new
+  editor shows such a question as not supported there (settings read-only);
+  the survey runs. The survey authors' guide explains both ways with
+  screenshots and all three ways to the Recordings page.
+
+### Changed
+
+- "Use as technical check" and "Screen-out URL" moved from their own
+  settings section "Technical check" to the end of the section "Recording",
+  in both editors; the technical check only applies to recording questions.
+  Attribute names and saved values are unchanged.
+- Touch-screen safety of the recorder buttons (GitHub issue #2): destructive
+  actions (`Cancel`, `Discard`, `Delete`) are separate buttons with fixed
+  labels in their own muted row below a divider; the forward actions keep
+  fixed places, so a double tap, ghost click or fat-finger tap can no longer
+  land on a destructive button that replaced the one just tapped. `Save` and
+  `Retry` are one button (`Save`). A button that has just appeared ignores
+  taps for 400 ms (keyboard use is not delayed). `Discard` and `Delete` ask in
+  an in-page dialog with a briefly disabled confirm button and "Keep
+  recording" focused instead of the browser's confirm box. Buttons are at
+  least 44 px high, with 12 px gaps and no double-tap zoom or text
+  selection. Notices now appear below the buttons.
+- Finish no longer makes the recorder jump: the live camera and the recorded
+  take share one box in the camera's shape (portrait on phones, at most half
+  the screen height), the playback bar's row is reserved on video
+  questions, and the microphone level row stays in place (invisible) after
+  recording.
+- iOS Safari: the live camera picture no longer shrinks inside its box when
+  recording starts (Safari kept the old size after the stream changed size;
+  the live element is now laid out again).
+- Diagnostics: `mrqdebug=1` in the survey URL shows a panel with the video
+  element sizes for checking layouts on real phones (see the testing guide);
+  the panel is its own script, `media-recording-layout-debug.js`.
+- A take larger than the upload limit no longer offers saving again.
+
 ## 2.1.0 - 2026-12-04
 
 ### Added

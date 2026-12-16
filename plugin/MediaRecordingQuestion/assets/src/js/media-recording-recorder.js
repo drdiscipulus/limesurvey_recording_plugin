@@ -223,7 +223,11 @@
     for (var attempt = 0; attempt < 2; attempt += 1) {
       if (signal && signal.aborted) { throw startError("AbortError", "Recording preparation cancelled."); }
       try {
-        return createStartedMediaRecorder(stream, config, mode);
+        var started = createStartedMediaRecorder(stream, config, mode);
+        if (typeof mode.relayoutLivePreview === "function") {
+          mode.relayoutLivePreview(elements, [0, 300, 1000]);
+        }
+        return started;
       } catch (error) {
         if (attempt > 0 || !shouldRetryRecorderStart(error)) { throw error; }
         if (typeof log === "function") { log("warn", config, "Recorder start failed; retrying after checking devices."); }
@@ -404,6 +408,57 @@
 
       elements.videoLive.srcObject = stream;
       elements.videoLive.hidden = false;
+      this.followCameraShape(elements);
+    },
+    /*
+     * The video box takes the camera's shape (portrait on phones) from the
+     * live element and keeps it after Finish: the recorded take has the same
+     * shape, and its own size is only 300 x 150 until it loads, so measuring
+     * it would make the box jump (issue #2).
+     */
+    followCameraShape: function (elements) {
+      var live = elements.videoLive;
+      var box = elements.preview;
+      if (!live || !box || live.hasAttribute("data-mrq-follows-shape")) {
+        return;
+      }
+      var self = this;
+      var update = function () {
+        if (live.videoWidth > 0 && live.videoHeight > 0) {
+          box.style.setProperty("--mrq-video-ratio", (live.videoWidth / live.videoHeight).toFixed(4));
+        }
+        self.relayoutLivePreview(elements, [0]);
+      };
+      // Listen once per element; the element lives as long as the recorder.
+      live.setAttribute("data-mrq-follows-shape", "");
+      live.addEventListener("loadedmetadata", update);
+      // Fires when the phone is turned and the camera changes orientation.
+      live.addEventListener("resize", update);
+      update();
+    },
+    /*
+     * iOS Safari keeps drawing the camera at its old size when the stream
+     * changes size, which happens when recording starts: the picture became
+     * small inside its box until the phone was turned. Taking the element out
+     * of the layout for one frame makes Safari lay it out again.
+     */
+    relayoutLivePreview: function (elements, delaysMs) {
+      var live = elements.videoLive;
+      if (!live) {
+        return;
+      }
+      (delaysMs || [0]).forEach(function (delay) {
+        window.setTimeout(function () {
+          if (live.hidden || !live.srcObject) {
+            return;
+          }
+          live.style.display = "none";
+          void live.offsetHeight;
+          window.requestAnimationFrame(function () {
+            live.style.display = "";
+          });
+        }, delay);
+      });
     },
     clearLivePreview: function (elements) {
       if (!elements.videoLive) {

@@ -11,7 +11,8 @@ const { execFileSync, spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const path = require('node:path');
 
-const compose = ['compose', '-f', path.join(__dirname, 'docker-compose.yml')];
+// MRQ_DEMO_PROJECT / MRQ_DEMO_LIMESURVEY_IMAGE: a second demo next to an existing one, e.g. on another LimeSurvey version.
+const compose = ['compose', '-f', path.join(__dirname, 'docker-compose.yml'), ...(process.env.MRQ_DEMO_PROJECT ? ['-p', process.env.MRQ_DEMO_PROJECT] : [])];
 const BASE = 'http://localhost:8180';
 const UPLOAD = 'http://localhost:8181';
 const SECRET = 'local-recordings-demo-only-synthetic-secret-2026';
@@ -170,6 +171,24 @@ function backdate(reference, createdAt) {
     docker(['exec', '-T', '-u', 'www-data', 'upload-service', 'touch', '/recording-state/demo-seeded-presets']);
   }
   console.log(`Quality presets survey ${presetsSurvey.sid}: ${BASE}/index.php/${presetsSurvey.sid}?newtest=Y`);
+
+  // "Recording demo" (800005): question types Audio/Video recording and Short text + Record the answer.
+  const typesSurvey = JSON.parse(demo(['typesSurvey']));
+  const typesSeeded = docker(['exec', '-T', 'upload-service', 'sh', '-c', 'test -f /recording-state/demo-seeded-types && echo yes || echo no']);
+  if (typesSeeded !== 'yes') {
+    const clips = {audio: await recordClips('audio'), video: await recordClips('video')};
+    const rows = [];
+    for (let respondent = 1; respondent <= 3; respondent++) {
+      const row = {submitdate: new Date(Date.now() - respondent * 3600000).toISOString().slice(0, 19).replace('T', ' ')};
+      for (const [code, media] of [['TYPEAUDIO', 'audio'], ['TYPEVIDEO', 'video'], ['SHORTVIDEO', 'video']]) {
+        row[code] = await upload(typesSurvey.sid, typesSurvey.questions[code].qid, code, clips[media][respondent], media);
+      }
+      rows.push(row);
+    }
+    console.log(demo(['responses', `--sid=${typesSurvey.sid}`], JSON.stringify(rows)));
+    docker(['exec', '-T', '-u', 'www-data', 'upload-service', 'touch', '/recording-state/demo-seeded-types']);
+  }
+  console.log(`Recording demo ${typesSurvey.sid}: ${BASE}/index.php/${typesSurvey.sid}?newtest=Y`);
 
   const recordingsPage = `${BASE}/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=${survey.sid}`;
   console.log(`\nRecordings page: ${recordingsPage}`);

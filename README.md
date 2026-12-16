@@ -24,16 +24,21 @@ by LimeSurvey's survey permissions.
 ## Features
 
 - Record, preview, discard, re-record, save and delete recordings in the
-  browser, with a live microphone level meter and no-sound warnings.
-- A recording question is a Short free text question with the setting
-  **Record the answer** (audio or video), edited in LimeSurvey 7's new and
-  classic editor.
+  browser, with a live microphone level meter and no-sound warnings. The
+  buttons are safe on touch screens: fixed places and labels, destructive
+  actions in their own row and confirmed in the page, no stray double taps.
+- Recording questions: the question types **Audio recording** / **Video
+  recording** in LimeSurvey's classic editor, or a Short free text question
+  with the setting **Record the answer** (audio or video), the way that also
+  works in LimeSurvey 7's new editor.
 - Two quality presets per medium (Standard, High) and one duration cap;
   upload size limits follow from them.
 - An optional technical check that screens out devices that cannot record.
 - A **Recordings** page per survey, built like the Responses page: filter,
   sort, 5 to 500 rows per page, single and ZIP downloads, delete. Access
   follows the survey permissions *Responses: read* and *Responses: delete*.
+  It opens from the classic Responses page and the survey's Tools menu
+  ([how to get there](docs/user/survey-authors.md#accessing-recordings)).
 - Downloads are named `<response ID>_<question code>.<ext>`; the upload
   service itself stores no respondent identity.
 - Every upload is checked and remuxed with ffmpeg (no re-encoding, metadata
@@ -90,7 +95,7 @@ Two scheduled jobs belong to every installation:
 
 ## Requirements
 
-- LimeSurvey 7 (integration-tested with 7.12). LimeSurvey 6 is not
+- LimeSurvey 7 (integration-tested with 7.12.1 and 7.13.0). LimeSurvey 6 is not
   supported; the older 1.x releases are not published in this repository.
 - PHP 8.2 or newer with the curl extension for the plugin; PHP 8.2 or newer,
   ffmpeg and ffprobe for the upload service (the Docker image uses PHP 8.5).
@@ -104,7 +109,7 @@ The system was developed for and is used at our institute: a Docker stack
 (LimeSurvey, upload service, Traefik) on a small virtual machine with 3 CPU
 cores, 4 GB RAM and 60 GB disk, used by about 20 to 30 survey authors with
 typically one to three recording questions per survey. The previous version
-(1.x) runs there with ongoing studies; 2.1.0 is tested in Docker against
+(1.x) runs there with ongoing studies; 2.2.0 is tested in Docker against
 LimeSurvey 7.12.1 and 7.13.0, and the switch to 2.x there is still to come.
 Researchers get their recordings directly in LimeSurvey, on the Recordings
 page with their LimeSurvey permissions, without any extra tool. Details:

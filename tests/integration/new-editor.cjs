@@ -8,7 +8,7 @@
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { base, fixture, recordingMetadata, login } = require('./support.cjs');
+const { base, fixture, recordingMetadata, login, clickAction } = require('./support.cjs');
 
 // The new editor needs room for its settings panel.
 async function adminPage(browser) {
@@ -69,13 +69,13 @@ async function chooseOption(page, settingLabel, optionText, isSaved) {
 }
 
 async function recordAndSave(page) {
-  await page.locator('[data-mrq-action=start]').click();
+  await clickAction(page, 'start');
   await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'recording', {timeout: 15000});
   await page.waitForTimeout(1300);
-  await page.locator('[data-mrq-action=stop]').click();
+  await clickAction(page, 'stop');
   await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'stopped');
   const uploaded = page.waitForResponse(r => r.url().includes('/api/v1/recordings') && r.request().method() === 'POST');
-  await page.locator('[data-mrq-action=upload]').click();
+  await clickAction(page, 'upload');
   assert.equal((await uploaded).status(), 201);
   await page.waitForFunction(() => document.querySelector('[data-mrq-answer-field]')?.value.startsWith('rec_s1_'));
   return page.locator('[data-mrq-answer-field]').inputValue();
@@ -115,6 +115,10 @@ async function recordAndSave(page) {
     await recordSetting.scrollIntoViewIfNeeded();
     const savedAttribute = (name, value) => () => fixture('attributes', `--sid=${sid}`)[code].attributes[name] === value;
     await chooseOption(editor, recordSetting, 'Audio recording', savedAttribute('mrq_recording', 'audio'));
+    // Picture for the survey authors' guide (docs/images/create-new-editor.png).
+    await editor.mouse.move(0, 0);
+    await recordSetting.scrollIntoViewIfNeeded();
+    await editor.screenshot({path: 'test-results/create-new-editor.png'});
     // Quality High: unprocessed audio for acoustic analysis.
     const qualitySetting = editor.getByText('Quality', {exact: true}).first();
     await qualitySetting.scrollIntoViewIfNeeded();

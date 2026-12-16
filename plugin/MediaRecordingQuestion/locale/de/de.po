@@ -138,9 +138,6 @@ msgstr "Niedrig"
 msgid "High"
 msgstr "Hoch"
 
-msgid "Technical check"
-msgstr "Technik-Check"
-
 msgid "Use as technical check"
 msgstr "Als Technik-Check verwenden"
 

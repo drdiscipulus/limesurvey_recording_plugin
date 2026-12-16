@@ -58,13 +58,15 @@ integration script creates and removes its own disposable stack only.
 | Concern | Files |
 | --- | --- |
 | LimeSurvey hooks and wiring | `plugin/.../MediaRecordingQuestion.php` |
-| Which questions record ("Record the answer" on Short free text) | `services/QuestionContextResolver.php`, `helpers/RecordingAttributes.php`, classic editor `assets/src/js/media-recording-admin.js` |
+| Which questions record ("Record the answer" on Short free text, classic question types "Audio/Video recording") | `services/QuestionContextResolver.php`, `helpers/QuestionVariant.php`, `helpers/RecordingAttributes.php`, `question-themes/`, `services/QuestionThemeInstaller.php`, classic editor `assets/src/js/media-recording-admin.js` |
 | Upload grants and signed references | `services/SignedUploadGrant.php`, `services/SignedFileReference.php`; service `src/Security/` |
 | Quality presets and limits | plugin `helpers/QualityPresets.php`, service `src/Service/RecordingLimits.php` (must stay equal) |
 | Recordings page | `services/RecordingsController.php`, `RecordingsQuery.php`, `RecordingsPage.php`, `RecordingsClient.php` (+ `CurlTransport.php`), `assets/src/js/media-recording-recordings-page.js`; service `src/Admin/AdminApi.php` |
 | Disk pause and orphan cleanup | `services/StorageGuard.php`, `StorageIncidentMail.php`, `ParticipantAdmission.php`, `OrphanCleanup.php`, `OrphanReferences.php`; service `src/Service/StorageStatus.php` |
 | Media check | service `src/Service/MediaProcessor.php` |
 | Recorder in the browser | `assets/src/js/media-recording-*.js` (load order in `services/AssetRegistry.php`) |
+| Touch safety of the buttons (fixed cells, arming, in-page confirmation) | `assets/src/js/media-recording-touch-safety.js`, `media-recording-state-rules.js` (which action goes where), `views/recorder-shell.html`; tests `tests/browser/touch-safety.spec.js` |
+| Layout panel for phones (`?mrqdebug=1`) | `assets/src/js/media-recording-layout-debug.js`; see `docs/developer/testing.md` |
 | Console command | `commands/MediaRecordingCommand.php` (`orphans`); the work is in `services/OrphanCleanup.php`, `OrphanReferences.php` |
 | Service configuration and limits | service `src/Config.php`, `src/Readiness.php`, `src/Service/UploadSizeLimits.php` |
 | Admin texts (gettext) | `locale/de/de.po`; informal German overrides in `scripts/build-plugin-translations.js` |
@@ -90,6 +92,18 @@ integration script creates and removes its own disposable stack only.
 - LimeSurvey 7.12 keeps the survey session under
   `LimeSurvey\Models\Services\SurveySessionState` (`responses_<sid>`).
 - The new editor shows attribute captions but not help texts.
+- Recording questions come in two forms that must behave the same: the
+  question types `mediarecording_audio` / `mediarecording_video` (themes in
+  `question-themes/`, classic editor only) and Short free text with
+  `mrq_recording` (both editors). Keep recording logic out of the themes:
+  they only fix the media; settings are the plugin attributes, rendering is
+  `beforeQuestionRender`, the variant comes from `QuestionContextResolver`.
+  The two theme folders must stay identical apart from `config.xml` and
+  `assets/preview.png` (tested), and a theme without any attribute breaks
+  LimeSurvey 7.13's new-editor settings for every question.
+- The plugin copies the themes into `upload/themes/question/` only when
+  their files change (fingerprint); after editing a theme, open the classic
+  question editor once to install it.
 - Configuration is read from environment variables
   ([Configuration Reference](docs/admin/configuration.md)); values marked
   "both" must be identical in LimeSurvey and the upload service.

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+    <metadata>
+        <name>mediarecording_audio</name>
+        <type>theme</type>
+        <title>Audio recording</title>
+        <creationDate>2026-04-19</creationDate>
+        <lastUpdate>2026-12-16</lastUpdate>
+        <author>Jens Schüler</author>
+        <license>GPL-3.0-only</license>
+        <version>2.2.0</version>
+        <apiVersion>6.0</apiVersion>
+        <description>
+            Short free text question that records audio in the browser. Installed and rendered by the MediaRecordingQuestion plugin; the recording settings are the plugin's question attributes.
+        </description>
+        <questionType>S</questionType>
+        <group>Recordings</group>
+        <subquestions>0</subquestions>
+        <answerscales>0</answerscales>
+        <hasdefaultvalues>0</hasdefaultvalues>
+        <assessable>0</assessable>
+        <class>mrq mrq--audio media-recording-question media-recording-question--audiorecording</class>
+    </metadata>
+
+    <files>
+        <css></css>
+        <js></js>
+        <!-- Picture in the classic editor's question type selector. -->
+        <preview>
+            <filename>preview.png</filename>
+        </preview>
+    </files>
+
+    <engine>
+        <load_core_css>true</load_core_css>
+        <load_core_js>true</load_core_js>
+        <show_as_template>true</show_as_template>
+        <show_as_question_type>true</show_as_question_type>
+    </engine>
+
+    <compatibility>
+        <version>7.0</version>
+    </compatibility>
+
+    <!--
+        The recording settings are the plugin's question attributes, shared
+        with Short free text + "Record the answer". LimeSurvey 7.13 fails on an
+        extended theme without any attribute (ThemeQuestionAttributeProvider),
+        which breaks the new editor's settings for every question, so the
+        theme repeats "Record the answer" with its own media; the plugin's
+        definition replaces this one and the classic editor hides the switch.
+    -->
+    <attributes>
+        <attribute>
+            <name>mrq_recording</name>
+            <category>Recording</category>
+            <sortorder>1</sortorder>
+            <inputtype>singleselect</inputtype>
+            <options>
+                <option>
+                    <value>audio</value>
+                    <text>Audio recording</text>
+                </option>
+            </options>
+            <default>audio</default>
+            <caption>Record the answer</caption>
+            <help>Fixed by the question type.</help>
+        </attribute>
+    </attributes>
+</config>

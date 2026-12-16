@@ -134,8 +134,9 @@ class MediaRecordingQuestion_QuestionContextResolver
     }
 
     /**
-     * The recording variant of a question: set by the plugin attribute
-     * "Record the answer" on a Short free text question, otherwise null.
+     * The recording variant of a question: fixed by the question type "Audio
+     * recording" / "Video recording", or set by the plugin attribute "Record
+     * the answer" on a Short free text question, otherwise null.
      *
      * @param Question|null $question
      *
@@ -145,6 +146,12 @@ class MediaRecordingQuestion_QuestionContextResolver
     {
         if (!$question) {
             return null;
+        }
+        $themeName = isset($question->question_theme_name) ? $question->question_theme_name : '';
+        // The question type "Audio/Video recording" decides without a query.
+        $fromTheme = MediaRecordingQuestion_QuestionVariant::fromTheme($question->type ?? '', $themeName);
+        if ($fromTheme !== null) {
+            return $fromTheme;
         }
         // Only Short free text questions can carry the attribute; skip the query for the rest.
         if ((string) ($question->type ?? '') !== 'S' || !class_exists('QuestionAttribute')) {
@@ -157,7 +164,7 @@ class MediaRecordingQuestion_QuestionContextResolver
 
         return MediaRecordingQuestion_QuestionVariant::fromMarker(
             $question->type,
-            isset($question->question_theme_name) ? $question->question_theme_name : '',
+            $themeName,
             $marker !== null ? $marker->value : ''
         );
     }

@@ -5,10 +5,14 @@
 /**
  * Supported recording variants and how a question selects one.
  *
- * A recording question is LimeSurvey's own Short free text question with the
- * plugin attribute "Record the answer" (mrq_recording) set to audio or video.
- * It keeps LimeSurvey's core question theme, so both the classic and the new
- * editor can edit it, and the answer is stored as an ordinary text answer.
+ * A recording question is a Short free text question that records, chosen in
+ * one of two ways that behave identically:
+ * - the question type "Audio recording" / "Video recording" (the plugin's
+ *   question themes extending Short free text), offered by the classic editor;
+ * - LimeSurvey's own Short free text question with the plugin attribute
+ *   "Record the answer" (mrq_recording) set to audio or video, the only way in
+ *   LimeSurvey 7's new editor, which cannot edit custom question themes.
+ * The answer is stored as an ordinary text answer either way.
  */
 class MediaRecordingQuestion_QuestionVariant
 {
@@ -20,6 +24,35 @@ class MediaRecordingQuestion_QuestionVariant
 
     /** LimeSurvey's own theme of the Short free text question type. */
     public const CORE_THEME = 'shortfreetext';
+
+    /** The plugin's question themes (question types in the classic editor). */
+    public const THEME_AUDIO = 'mediarecording_audio';
+    public const THEME_VIDEO = 'mediarecording_video';
+
+    /** @return array<string,string> theme name => variant */
+    public static function themes()
+    {
+        return array(self::THEME_AUDIO => self::AUDIO, self::THEME_VIDEO => self::VIDEO);
+    }
+
+    /**
+     * Variant fixed by one of the plugin's question themes, or null. Checked
+     * before "Record the answer", which counts only on the core theme
+     * (fromMarker), so a value left from before the type was chosen changes
+     * nothing.
+     *
+     * @param string $type question type
+     * @param string $themeName
+     *
+     * @return string|null
+     */
+    public static function fromTheme($type, $themeName)
+    {
+        $themes = self::themes();
+        $themeName = trim((string) $themeName);
+
+        return (string) $type === 'S' && isset($themes[$themeName]) ? $themes[$themeName] : null;
+    }
 
     /**
      * @param mixed $variant
