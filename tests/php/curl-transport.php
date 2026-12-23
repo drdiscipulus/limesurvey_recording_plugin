@@ -47,3 +47,13 @@ $streamed = $transport('GET', 'http://127.0.0.1:' . $port . '/download', array()
 }, 5);
 assertSameValue(array(200, '', 300000), array($streamed['status'], $streamed['body'], $received), 'Downloads are passed on and not buffered.');
 assertSameValue('audio/webm', $relayed['content-type'] ?? '', 'The download headers are relayed.');
+
+$interrupted = '';
+try {
+    $transport('GET', 'http://127.0.0.1:' . $port . '/interrupted', array(), function () {
+    }, function () {
+    }, 5);
+} catch (MediaRecordingQuestion_RecordingsException $exception) {
+    $interrupted = $exception->getErrorCode();
+}
+assertSameValue('INTERRUPTED', $interrupted, 'A download that breaks off is a failure, not a short file.');

@@ -77,10 +77,11 @@ upload service and deployment examples share one version:
    git push origin vX.Y.Z
    ```
 
-7. **CI publishes the release.** On a `v*` tag the `verify` job in
-   `.github/workflows/ci.yml` runs all checks and builds the archives; the
-   `release` job then checks that the tag equals `v` + `VERSION`, downloads
-   exactly the archives `verify` built and creates the GitHub release with
+7. **CI publishes the release.** On a `v*` tag `.github/workflows/ci.yml` runs all
+   checks, builds the archives (`checks`) and tests against real LimeSurvey
+   versions (`integration`); `verify` is green when both are. The `release` job
+   then checks that the tag equals `v` + `VERSION`, downloads exactly the
+   archives `checks` built and creates the GitHub release with
    them. If the tag and `VERSION` disagree, nothing is published: delete the
    tag, fix it and tag again.
 8. Check the release page (two ZIPs and `SHA256SUMS`) and announce breaking

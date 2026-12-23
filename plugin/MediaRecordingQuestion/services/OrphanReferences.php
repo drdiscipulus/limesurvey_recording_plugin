@@ -9,6 +9,9 @@
  */
 class MediaRecordingQuestion_OrphanReferences
 {
+    /** Responses read at a time. */
+    private const ROWS_PER_QUERY = 500;
+
     /**
      * @param Survey $survey
      *
@@ -43,22 +46,28 @@ class MediaRecordingQuestion_OrphanReferences
      * @param int $cutoff Unix time; unfinished responses changed after it stay
      *
      * @return array<string,bool> reference => true
+     *
+     * @throws UnexpectedValueException when an encrypted answer cannot be
+     *   decrypted; nothing of the survey may be deleted then
      */
     public static function kept($survey, array $columns, $cutoff)
     {
         $db = Yii::app()->db;
         $responses = $survey->responsesTableName;
         $kept = array();
-        $collect = function (array $rows) use (&$kept) {
-            foreach ($rows as $row) {
-                foreach ($row as $value) {
-                    if (is_string($value) && MediaRecordingQuestion_RecordingsClient::isReference($value)) {
-                        $kept[$value] = true;
-                    }
+        $answers = MediaRecordingQuestion_StoredAnswers::forLimeSurvey();
+        $encrypted = array();
+        foreach (Question::model()->findAllByAttributes(array('sid' => (int) $survey->sid, 'parent_qid' => 0, 'encrypted' => 'Y')) as $question) {
+            $encrypted[$question->getBasicFieldName()] = true;
+        }
+        $collect = function (array $row) use (&$kept, $answers, $encrypted) {
+            foreach ($row as $column => $value) {
+                $reference = $answers->reference($value, isset($encrypted[$column]));
+                if ($reference !== null) {
+                    $kept[$reference] = true;
                 }
             }
         };
-
         // Submitted, with an access code, or recently changed.
         $table = $db->schema->getTable($responses);
         $keep = array('submitdate IS NOT NULL');
@@ -70,22 +79,45 @@ class MediaRecordingQuestion_OrphanReferences
             $keep[] = 'datestamp >= :cutoff';
             $parameters[':cutoff'] = date('Y-m-d H:i:s', (int) $cutoff);
         }
-        $collect($db->createCommand()->select(array_values($columns))->from($responses)
-            ->where(implode(' OR ', $keep), $parameters)->queryAll());
-
+        self::eachRow($responses, array_values($columns), $collect, implode(' OR ', $keep), $parameters);
         // Saved with "Resume later".
         $saved = $db->createCommand()->select('srid')->from('{{saved_control}}')
             ->where('sid = :sid', array(':sid' => (int) $survey->sid))->queryColumn();
-        if ($saved !== array()) {
-            $collect($db->createCommand()->select(array_values($columns))->from($responses)
-                ->where(array('in', 'id', array_map('intval', $saved)))->queryAll());
+        foreach (array_chunk(array_map('intval', $saved), self::ROWS_PER_QUERY) as $ids) {
+            self::eachRow($responses, array_values($columns), $collect, 'id IN (' . implode(',', $ids) . ')');
         }
-
         // Responses of earlier activations: their question columns may differ, so read every column.
         foreach (MediaRecordingQuestion_ResponseArchives::tables($survey->sid) as $archive) {
-            $collect($db->createCommand()->select('*')->from($archive)->queryAll());
+            self::eachRow($archive, array_keys($db->schema->getTable($archive, true)->columns), $collect);
         }
 
         return $kept;
+    }
+
+    /**
+     * Read a response table in portions, so a survey with many thousand
+     * responses fits into PHP's memory limit.
+     *
+     * @param string $table
+     * @param string[] $columns
+     * @param callable(array):void $collect called with every row
+     * @param string $condition SQL condition, '' for all rows
+     */
+    private static function eachRow($table, array $columns, callable $collect, $condition = '', array $parameters = array())
+    {
+        $lastId = 0;
+        do {
+            $rows = Yii::app()->db->createCommand()
+                ->select(array_values(array_unique(array_merge(array('id'), $columns))))
+                ->from($table)
+                ->where('id > :lastId' . ($condition !== '' ? ' AND (' . $condition . ')' : ''), $parameters + array(':lastId' => $lastId))
+                ->order('id')
+                ->limit(self::ROWS_PER_QUERY)
+                ->queryAll();
+            foreach ($rows as $row) {
+                $lastId = (int) $row['id'];
+                $collect($row);
+            }
+        } while (count($rows) === self::ROWS_PER_QUERY);
     }
 }

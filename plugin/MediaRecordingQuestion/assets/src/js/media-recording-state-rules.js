@@ -112,6 +112,15 @@
     return !snapshot.required;
   }
 
+  /** A take that would be lost with the page: being recorded, unsaved or on its way. */
+  function hasUnsavedTake(snapshot) {
+    if ([STATES.RECORDING, STATES.PAUSED, STATES.UPLOADING].indexOf(snapshot.state) !== -1) {
+      return true;
+    }
+    return snapshot.hasLocalRecording && !isSavedView(snapshot) &&
+      [STATES.STOPPED, STATES.PREVIEWING, STATES.UPLOAD_ERROR].indexOf(snapshot.state) !== -1;
+  }
+
   /**
    * Empty idle answers belong to LimeSurvey's native mandatory validation;
    * only unfinished recordings or operations block the submit.
@@ -201,6 +210,7 @@
     isSavedView: isSavedView,
     isQuestionValid: isQuestionValid,
     blocksSubmission: blocksSubmission,
+    hasUnsavedTake: hasUnsavedTake,
     submitBlockMessageKey: submitBlockMessageKey,
     buttonStates: buttonStates,
     previewReturnStatusKey: previewReturnStatusKey,

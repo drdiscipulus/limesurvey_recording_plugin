@@ -120,13 +120,14 @@ trait LimeSurveyFixtures
      *
      * @param array<string,string> $texts language => question text
      * @param array<string,string> $attributes question attributes; empty values are skipped
+     * @param array<string,string|int> $settings further question settings, e.g. encrypted or relevance
      *
      * @return Question
      */
-    protected function addQuestion($surveyId, $groupId, $code, array $texts, array $attributes = array())
+    protected function addQuestion($surveyId, $groupId, $code, array $texts, array $attributes = array(), array $settings = array())
     {
         $question = new Question();
-        $question->setAttributes(array(
+        $question->setAttributes($settings + array(
             'sid' => $surveyId, 'gid' => $groupId, 'parent_qid' => 0, 'type' => 'S', 'title' => $code,
             'question_order' => 0, 'mandatory' => 'Y', 'relevance' => '1', 'question_theme_name' => 'shortfreetext', 'other' => 'N',
         ), false);

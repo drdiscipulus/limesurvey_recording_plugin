@@ -160,6 +160,10 @@ test('cleanup uses upload time, reconciles state, and supports dry-run', functio
     $oldLock = (new Config())->getLockRoot() . DIRECTORY_SEPARATOR . 'old.lock';
     file_put_contents($oldLock, '');
     touch($oldLock, time() - 172800);
+    $killedWrite = (new Config())->getMetadataRoot() . DIRECTORY_SEPARATOR . AtomicJsonStore::TEMPORARY_PREFIX . 'killed';
+    $runningWrite = (new Config())->getMetadataRoot() . DIRECTORY_SEPARATOR . AtomicJsonStore::TEMPORARY_PREFIX . 'running';
+    touch($killedWrite, time() - 172800);
+    touch($runningWrite);
 
     $cleanup = new CleanupService(new Config(), $state, $storage);
     $dry = $cleanup->run(true);
@@ -167,12 +171,15 @@ test('cleanup uses upload time, reconciles state, and supports dry-run', functio
     assertSame(0, $dry['superseded_recordings']);
     assertSame(1, $dry['orphan_media']);
     assertSame(1, $dry['lock_files']);
+    assertSame(1, $dry['temporary_files']);
     assertTrue(is_file((string) $mediaPath) && is_file($orphan));
 
     $applied = $cleanup->run(false);
     assertSame(0, $applied['errors']);
     assertTrue(!is_file((string) $mediaPath) && !is_file($orphan));
     assertTrue(!is_file($oldLock));
+    assertTrue(!is_file($killedWrite) && is_file($runningWrite), 'Only abandoned state writes are removed.');
+    unlink($runningWrite);
     assertTrue(is_string($supersededMediaPath) && is_file($supersededMediaPath));
 });
 

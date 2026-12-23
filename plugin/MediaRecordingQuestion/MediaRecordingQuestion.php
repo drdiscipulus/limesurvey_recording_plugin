@@ -31,6 +31,7 @@ require_once __DIR__ . '/services/ServiceHealth.php';
 require_once __DIR__ . '/services/RecordingsPage.php';
 require_once __DIR__ . '/services/RecordingsQuery.php';
 require_once __DIR__ . '/services/ResponseArchives.php';
+require_once __DIR__ . '/services/StoredAnswers.php';
 require_once __DIR__ . '/services/RecordingsController.php';
 require_once __DIR__ . '/services/RecorderShell.php';
 require_once __DIR__ . '/services/SizeCheck.php';
@@ -173,14 +174,21 @@ class MediaRecordingQuestion extends PluginBase
         // User 0: no LimeSurvey user is logged in when a respondent submits, so
         // the audit log shows this clean-up as done by user 0 (the plugin).
         $client = $this->getUploadConfiguration()->adminClient(0);
+        $answers = MediaRecordingQuestion_StoredAnswers::forLimeSurvey();
         foreach (is_array($row) ? $row : array() as $value) {
-            if (!is_string($value) || !MediaRecordingQuestion_RecordingsClient::isReference($value)) {
-                continue;
-            }
             try {
-                $client->discardReplaced($surveyId, $value);
+                $reference = $answers->reference($value);
+                if ($reference !== null) {
+                    $client->discardReplaced($surveyId, $reference);
+                }
+            } catch (UnexpectedValueException $exception) {
+                MediaRecordingQuestion_Diagnostic::warning('discard replaced takes', $exception, array('surveyId' => $surveyId));
             } catch (MediaRecordingQuestion_RecordingsException $exception) {
                 MediaRecordingQuestion_Diagnostic::warning('discard replaced takes ' . preg_replace('/[^A-Z_]/', '', $exception->getErrorCode()), $exception, array('surveyId' => $surveyId));
+                if ($exception->getStatus() === 0) {
+                    // No answer at all: the respondent does not wait again for each further recording.
+                    break;
+                }
             }
         }
     }

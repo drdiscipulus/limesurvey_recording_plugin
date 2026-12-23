@@ -14,6 +14,8 @@ class AtomicJsonStore
 {
     private const DIRECTORY_PERMISSIONS = 02770;
     private const FILE_PERMISSIONS = 0660;
+    /** Name of a write that is not committed yet. */
+    public const TEMPORARY_PREFIX = '.tmp-';
 
     public function read(string $path): ?array
     {
@@ -41,7 +43,7 @@ class AtomicJsonStore
             throw new \RuntimeException('Unable to encode private service state.');
         }
 
-        $temporaryPath = $directory . DIRECTORY_SEPARATOR . '.tmp-' . bin2hex(random_bytes(12));
+        $temporaryPath = $directory . DIRECTORY_SEPARATOR . self::TEMPORARY_PREFIX . bin2hex(random_bytes(12));
         $handle = @fopen($temporaryPath, 'xb');
         if ($handle === false) {
             throw new \RuntimeException('Unable to create a private state transaction.');

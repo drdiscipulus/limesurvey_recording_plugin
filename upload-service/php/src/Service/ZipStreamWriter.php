@@ -36,6 +36,30 @@ class ZipStreamWriter
         $this->zip64Threshold = min($zip64Threshold, self::MAX32);
     }
 
+    /**
+     * Exact size of the archive these entries give, so the download can
+     * announce it. Without it a browser takes an interrupted download for a
+     * complete one.
+     *
+     * @param array<string,int> $sizes entry name => content size, in writing order
+     */
+    public static function size(array $sizes, int $zip64Threshold = self::MAX32): int
+    {
+        $sink = fopen('php://memory', 'w+b');
+        $zip = new self($sink, $zip64Threshold);
+        foreach ($sizes as $name => $size) {
+            // Headers only; the content is counted, not written.
+            $zip->writeLocalHeader((string) $name, 0, $size, 0);
+            $zip->offset += $size;
+            ftruncate($sink, 0);
+            rewind($sink);
+        }
+        $zip->finish();
+        fclose($sink);
+
+        return $zip->offset;
+    }
+
     /** Add a file from disk; it is read twice (CRC, then content) and never buffered. */
     public function addFile(string $name, string $path, int $modifiedAt): void
     {

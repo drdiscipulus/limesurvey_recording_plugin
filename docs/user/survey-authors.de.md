@@ -284,7 +284,9 @@ gespeicherte Antwort heißt `no-response_<questionCode>_<id>.<ext>`, wobei
 `<id>` der zufällige Teil ihres Verweises ist. Der Download funktioniert auch,
 nachdem die Umfrage deaktiviert wurde. Laden Sie die Aufnahmen aber herunter,
 bevor Sie die Umfrage erneut aktivieren: LimeSurvey zählt die Antwort-IDs dann
-wieder ab 1, und die früheren Aufnahmen heißen `no-response_...`. Um Aufnahmen einer Panel- oder
+wieder ab 1, und die früheren Aufnahmen heißen `no-response_...`. Das gilt auch
+für einen Pretest: Laden Sie dessen Aufnahmen herunter oder löschen Sie sie,
+bevor Sie die Umfrage für die Hauptstudie aktivieren. Um Aufnahmen einer Panel- oder
 Teilnehmenden-ID zuzuordnen, behalten Sie diese ID in der Umfrage (zum Beispiel
 über die Panel-Integration der Umfrage) und verknüpfen über die Antwort-ID im
 LimeSurvey-Export.

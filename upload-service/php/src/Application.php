@@ -141,7 +141,15 @@ class Application
                     // invalid files buy ffmpeg work. A replayed request (idempotency) is answered
                     // without running ffmpeg again.
                     $rollbackGrantUse = $grantUses->reserve((string) $validated['grant_id'], (int) $validated['grant_expires_at']);
-                    $validated = (new MediaProcessor($config))->process($validated);
+                    try {
+                        $validated = (new MediaProcessor($config))->process($validated);
+                    } catch (HttpException $exception) {
+                        if ($exception->getStatusCode() >= 500) {
+                            // The server's fault, not the file's: the respondent may try again.
+                            $rollbackGrantUse();
+                        }
+                        throw $exception;
+                    }
                     $processedFile = !empty($validated['processed_file']) ? (string) $validated['tmp_name'] : '';
                     try {
                         return $storage->storeUpload($validated);

@@ -169,7 +169,7 @@ paths:
         - name: per_page
           in: query
           required: false
-          schema: {type: integer, enum: [5, 10, 20, 25, 50, 100, 250, 500], default: 20}
+          schema: {type: integer, enum: [5, 10, 20, 50, 100, 250, 500], default: 20}
         - name: search
           in: query
           required: false
@@ -246,7 +246,8 @@ paths:
         "no-response_<questioncode>_<reference ID>.<ext>" (a reference suffix
         on clashes), plus recordings.csv with one row per entry including the
         response ID and the deletion deadline. ZIP64 records are used when the
-        archive passes 4 GiB.
+        archive passes 4 GiB. Content-Length is exact, so a client notices a
+        download that ends early.
       security:
         - adminBearerAuth: []
       parameters:
@@ -440,12 +441,16 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
     InsufficientStorage:
-      description: Storage is below the configured free-space reserve
+      description: >
+        Storage is below the configured free-space reserve, or a disk or the
+        directory for temporary files is full
       content:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
     Unavailable:
-      description: Required configuration or storage is unavailable
+      description: >
+        Required configuration or storage is unavailable, or the media check
+        could not run (MEDIA_CHECK_UNAVAILABLE); a later retry can succeed
       content:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
@@ -635,7 +640,42 @@ components:
           const: false
         error_code:
           type: string
-          minLength: 1
+          description: Stable code; scripts/check-api-contract.js compares the list with the sources.
+          enum:
+            - ADMIN_BROWSER_REQUEST_REFUSED
+            - ADMIN_GRANT_EXPIRED
+            - ADMIN_PROXIED_REQUEST_REFUSED
+            - ADMIN_SCOPE_MISMATCH
+            - ADMIN_UNAUTHORIZED
+            - DELETE_CONFLICT
+            - DELETE_FAILED
+            - DELETE_FORBIDDEN
+            - FILE_TOO_LARGE
+            - GRANT_UPLOAD_LIMIT
+            - IDEMPOTENCY_CONFLICT
+            - INSUFFICIENT_STORAGE
+            - INTERNAL_ERROR
+            - INVALID_MEDIA
+            - INVALID_PAGING
+            - INVALID_QUESTION_FILTER
+            - INVALID_REFERENCE_FILTER
+            - INVALID_REQUEST
+            - INVALID_RESPONSE_IDS
+            - INVALID_SEARCH
+            - INVALID_SELECTION
+            - MEDIA_CHECK_UNAVAILABLE
+            - NOT_FOUND
+            - ORIGIN_NOT_ALLOWED
+            - RECORDING_DELETED
+            - RECORDING_NOT_FOUND
+            - RECORDING_TOO_LONG
+            - REPLACEMENT_CONFLICT
+            - SERVICE_NOT_READY
+            - STORAGE_ERROR
+            - STORAGE_UNAVAILABLE
+            - UNAUTHORIZED
+            - UNSUPPORTED_MEDIA_TYPE
+            - UPLOAD_GRANT_EXPIRED
         message:
           type: string
           minLength: 1

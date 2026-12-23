@@ -178,17 +178,17 @@ Limit upload requests per client IP if the survey is public. With nginx,
 add to the `http` block:
 
 ```nginx
-limit_req_zone $binary_remote_addr zone=mrq_upload:10m rate=30r/m;
+limit_req_zone $binary_remote_addr zone=mrq_upload:10m rate=300r/m;
 ```
 
 and inside `location /mrq-upload/`:
 
 ```nginx
-limit_req zone=mrq_upload burst=10 nodelay;
+limit_req zone=mrq_upload burst=100 nodelay;
 limit_req_status 429;
 ```
 
-This matches the Docker example (30 requests per minute, burst 10). Apache
+This matches the Docker example (300 requests per minute, burst 100). Apache
 has no built-in per-IP request limit; use a module such as `mod_evasive` or
 `mod_security`, or a rate-limiting proxy in front of Apache. Size the limit
 for respondents who share one IP address (campus networks, labs, panel

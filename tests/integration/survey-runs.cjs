@@ -16,9 +16,8 @@ const support = require('./support.cjs');
 
 const { base, uploadUrl, docker, fixture, mediarecording, recordingMetadata } = support;
 const SID = support.RUNS_SURVEY;
-const COUNT = 600;
+const COUNT = Number(process.env.MRQ_TEST_RUN_COUNT || 600);
 const orphans = (...args) => mediarecording('orphans', `--sid=${SID}`, ...args);
-const recordingsUrl = query => `${base}/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=${SID}${query}`;
 
 /** Upload one recording as a respondent who never submits. */
 async function uploadOne(browser) {
@@ -60,35 +59,18 @@ function multiply(reference) {
   return JSON.parse(docker(['exec', '-T', '-u', 'www-data', 'upload-service', 'php', '-r', script]));
 }
 
-/** File names in the ZIP of all recordings, read with PHP's own zip extension. */
-async function archiveNames(context) {
-  const archive = await context.request.get(`${base}/index.php/admin/pluginhelper?sa=ajax&plugin=MediaRecordingQuestion&method=recordingsArchive&surveyId=${SID}`, {timeout: 120000});
-  assert.equal(archive.status(), 200, 'ZIP of all recordings');
-  const script = '$f=tempnam(sys_get_temp_dir(),"z");file_put_contents($f,stream_get_contents(STDIN));$z=new ZipArchive;'
-    + 'if($z->open($f,ZipArchive::CHECKCONS)!==true){exit(1);}$o=[];for($i=0;$i<$z->numFiles;$i++){$o[]=$z->getNameIndex($i);}echo json_encode($o);';
-  return JSON.parse(docker(['exec', '-T', 'limesurvey', 'php', '-r', script], {input: await archive.body()}));
-}
-
 /** Page and ZIP name every submitted recording by its response ID. */
 async function assertNamedByResponse(admin, ids, when) {
-  await admin.page.goto(recordingsUrl('&per_page=500&sort=response.asc'));
+  await admin.page.goto(support.recordingsUrl(SID, '&per_page=500&sort=response.asc'));
   assert.equal(await admin.page.locator('[data-mrq-recordings-error]').count(), 0, `${when}: the list loads`);
   await expect(admin.page.locator('[data-mrq-summary]')).toContainText(`of ${COUNT + 1} result(s)`);
   const lowest = Math.min(...ids);
   await expect(admin.page.locator('[data-mrq-recording] td:nth-child(2)').first()).toHaveText(String(lowest));
-  const names = await archiveNames(admin.context);
+  const names = await support.archiveNames(admin, SID);
   for (const id of ids) {
     assert.ok(names.includes(`${id}_Q1.webm`), `${when}: ${id}_Q1.webm is in the ZIP`);
   }
   assert.equal(names.filter(name => name.startsWith('no-response_')).length, 1, `${when}: only the unsubmitted recording has no response`);
-}
-
-/** Deactivate the survey with LimeSurvey's own page, which archives its responses. */
-async function deactivate(admin) {
-  const csrf = decodeURIComponent((await admin.context.cookies()).find(cookie => cookie.name === 'YII_CSRF_TOKEN')?.value || '');
-  const response = await admin.context.request.post(`${base}/index.php/surveyAdministration/deactivate?surveyid=${SID}`, {form: {YII_CSRF_TOKEN: csrf, ok: 'Y'}});
-  assert.equal(response.status(), 200, 'LimeSurvey deactivated the survey');
-  assert.match(await response.text(), new RegExp(`old_responses_${SID}_\\d+`), 'the responses are archived');
 }
 
 (async () => {
@@ -103,7 +85,7 @@ async function deactivate(admin) {
     await assertNamedByResponse(admin, ids, 'active survey');
     console.log(`Recordings page and ZIP with ${COUNT} recordings passed`);
 
-    await deactivate(admin);
+    await support.deactivate(admin, SID);
     await assertNamedByResponse(admin, ids, 'deactivated survey');
     console.log('Recordings of a deactivated survey passed');
 

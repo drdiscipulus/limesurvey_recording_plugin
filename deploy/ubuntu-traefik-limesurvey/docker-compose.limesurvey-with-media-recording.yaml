@@ -116,9 +116,9 @@ services:
       - "traefik.http.routers.mrq-upload.service=media-recording-upload"
       - "traefik.http.middlewares.mrq-upload-strip.stripprefix.prefixes=/mrq-upload"
       - "traefik.http.middlewares.mrq-upload-limit.buffering.maxRequestBodyBytes=209715200"
-      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.average=${MEDIA_RECORDING_RATE_LIMIT_AVERAGE:-30}"
+      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.average=${MEDIA_RECORDING_RATE_LIMIT_AVERAGE:-300}"
       - "traefik.http.middlewares.mrq-upload-rate.ratelimit.period=${MEDIA_RECORDING_RATE_LIMIT_PERIOD:-1m}"
-      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.burst=${MEDIA_RECORDING_RATE_LIMIT_BURST:-10}"
+      - "traefik.http.middlewares.mrq-upload-rate.ratelimit.burst=${MEDIA_RECORDING_RATE_LIMIT_BURST:-100}"
       - "traefik.http.services.media-recording-upload.loadbalancer.server.port=80"
 
   recordings-cleanup:

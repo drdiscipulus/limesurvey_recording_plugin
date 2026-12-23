@@ -12,6 +12,7 @@ use MediaRecordingUpload\Security\AuthGuard;
 use MediaRecordingUpload\Service\CleanupService;
 use MediaRecordingUpload\Service\RecordingStorage;
 use MediaRecordingUpload\Service\UploadValidator;
+use MediaRecordingUpload\Service\ZipStreamWriter;
 
 /*
  * Admin routes of the Recordings page (AdminApi, AdminGrantGuard).
@@ -164,7 +165,9 @@ test('survey archives name files by response ID, add a CSV index and use ZIP64 r
     $archive = function (array $fields, int $threshold = 0xFFFFFFFF) use ($secret): array {
         $response = (new AdminApi(new Config(), $threshold))->handle(archiveRequest('324', $fields, $secret));
         assertSame('application/zip', $response->getHeaders()['Content-Type']);
-        return readZip(responseBody($response));
+        $body = responseBody($response);
+        assertSame((string) strlen($body), $response->getHeaders()['Content-Length'], 'The announced size is exact, so an interrupted download is noticed.');
+        return readZip($body);
     };
 
     $files = $archive(array('response_ids' => $responseIds));
@@ -194,6 +197,27 @@ test('survey archives name files by response ID, add a CSV index and use ZIP64 r
     foreach (array('rec_x:1', $first['file_reference'] . ':abc', $first['file_reference']) as $invalid) {
         assertThrows(fn () => $archive(array('response_ids' => $invalid)), HttpException::class, 'INVALID_RESPONSE_IDS');
     }
+});
+
+test('the announced archive size is exact beyond the 65,535 entries and 4 GB of plain ZIP', function (): void {
+    $sizes = array();
+    $output = fopen('php://temp', 'w+b');
+    $zip = new ZipStreamWriter($output);
+    for ($number = 0; $number < 70000; $number++) {
+        $sizes['entry-' . $number . '.webm'] = 3;
+        $zip->addString('entry-' . $number . '.webm', 'abc', 0);
+    }
+    $zip->finish();
+    assertSame(fstat($output)['size'], ZipStreamWriter::size($sizes));
+    fclose($output);
+
+    // Two files of 3 GB: the second starts and the directory lies beyond 4 GB.
+    $gigabytes = 3 * 1024 ** 3;
+    $plain = ZipStreamWriter::size(array('a.webm' => 1, 'b.webm' => 1));
+    $large = ZipStreamWriter::size(array('a.webm' => $gigabytes, 'b.webm' => $gigabytes, 'c.webm' => 1));
+    $third = $plain - ZipStreamWriter::size(array('a.webm' => 1));
+    // One entry more, one ZIP64 offset field (12 bytes) and the two ZIP64 end records (76 bytes).
+    assertSame($plain - 2 + 2 * $gigabytes + $third + 12 + 76, $large);
 });
 
 test('admin list pages newest first and filters by question and search', function () use ($temporaryRoot, $secret): void {

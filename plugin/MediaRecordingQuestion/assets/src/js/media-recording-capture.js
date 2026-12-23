@@ -24,6 +24,9 @@
   var stopTracks = shared.ControllerSupport.stopTracks;
   var proto = shared.Controller.prototype;
 
+  // How long a failed recorder may take to deliver what it has.
+  var RECORDER_ERROR_WAIT_MS = 2000;
+
   // ---------------------------------------------------------------------------
   // Recording
   // ---------------------------------------------------------------------------
@@ -193,7 +196,13 @@
     }
   };
 
+  /**
+   * The recorder has stopped: by Finish, at the maximum duration, or on its
+   * own when a device disappears (unplugged microphone, phone call). In every
+   * case what it recorded becomes the take.
+   */
   proto.handleRecorderStop = function () {
+    window.clearTimeout(this.recorderErrorTimer);
     if (this.ignoreRecorderStop) {
       this.ignoreRecorderStop = false;
       this.recordedChunks = [];
@@ -202,6 +211,9 @@
       return;
     }
 
+    this.stopTimer();
+    this.freezeElapsedDuration();
+    this.levelMeter.setMeasuring(false);
     this.recordingSilent = this.levelMeter.isSilentTake();
     this.releaseMediaRecorder();
     this.releaseMediaStream();
@@ -259,7 +271,19 @@
     this.bindRecordedPreview();
   };
 
+  /**
+   * After an error the browser still delivers what was recorded and then
+   * "stop", so the take is kept. The timer covers browsers that send nothing.
+   */
   proto.handleRecorderError = function () {
+    window.clearTimeout(this.recorderErrorTimer);
+    this.recorderErrorTimer = window.setTimeout(this.giveUpRecorder.bind(this), RECORDER_ERROR_WAIT_MS);
+  };
+
+  proto.giveUpRecorder = function () {
+    if (this.destroyed || !this.mediaRecorder) {
+      return;
+    }
     this.stopTimer();
     this.releaseMediaRecorder();
     this.releaseMediaStream();
@@ -292,10 +316,19 @@
     }
   };
 
+  /**
+   * The clock runs on while a phone is locked and the page is asleep, so it
+   * can be far beyond the limit when the page wakes up. The recording itself
+   * never is: the service measures it, and would refuse a longer duration.
+   */
   proto.freezeElapsedDuration = function () {
     if (this.recordingStartedAt) {
       this.accumulatedDurationMs += Date.now() - this.recordingStartedAt;
       this.recordingStartedAt = null;
+    }
+    var limitMs = this.config.constraints.maxDurationSeconds * 1000;
+    if (limitMs > 0) {
+      this.accumulatedDurationMs = Math.min(this.accumulatedDurationMs, limitMs);
     }
     this.updateTimer();
   };

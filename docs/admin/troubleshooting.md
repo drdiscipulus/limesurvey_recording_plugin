@@ -15,10 +15,14 @@ writes one log line per rejected request, prefixed with
 | `REPLACEMENT_CONFLICT` 409 | conflicting replacement or idempotency key |
 | `FILE_TOO_LARGE` 413 | browser, proxy, PHP or application size limit |
 | `RECORDING_TOO_LONG` 413 | longer than `MEDIA_RECORDING_MAX_DURATION_SECONDS` plus 3 seconds |
+| `RECORDING_DELETED` 409, `IDEMPOTENCY_CONFLICT` 409 | the page is older than the saved answer, for example in a second tab; reload |
 | `UNSUPPORTED_MEDIA_TYPE` 415 | the browser declared a type that is not allowed |
 | `INVALID_MEDIA` 422 | empty file, unknown container or unexpected codec; the log line `media rejected reason=... head=...` shows what the browser sent |
 | `GRANT_UPLOAD_LIMIT` 429 or proxy 429 | upload limit per page or proxy rate limit |
-| `INSUFFICIENT_STORAGE` 507 | free space below the configured reserve |
+| `MEDIA_CHECK_UNAVAILABLE` 503 | ffmpeg could not run or took too long, usually an overloaded server; the respondent can save again |
+| `INSUFFICIENT_STORAGE` 507 | free space below the configured reserve, or no space for temporary files (`/tmp` of the service) |
+| no code, large files or slow connections only, after 60 seconds | Traefik's read timeout; see the [requirements](installation-docker.md#requirements) |
+| `SERVICE_NOT_READY`, `STORAGE_UNAVAILABLE` 503 | configuration problem or a storage directory that is missing or not writable; `/health` lists it |
 | `/health` 503 | configuration or storage problem; the response lists it |
 
 A log line `declared MIME type corrected` is normal: the browser (typically

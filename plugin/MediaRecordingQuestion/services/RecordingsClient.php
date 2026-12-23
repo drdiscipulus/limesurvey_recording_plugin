@@ -16,6 +16,15 @@ class MediaRecordingQuestion_RecordingsClient
     /** Largest page the service's list route returns. */
     public const MAX_PAGE_SIZE = 500;
 
+    /**
+     * Safety stop of allRecordings(): 100 pages of 500 are 50,000 recordings,
+     * far more than one page view should ever load.
+     */
+    private const MAX_LIST_PAGES = 100;
+
+    /** A service that accepts the connection but never answers fails the call after this time. */
+    private const TIMEOUT_SECONDS = 60;
+
     /** @var string */
     private $baseUrl;
 
@@ -62,6 +71,42 @@ class MediaRecordingQuestion_RecordingsClient
     }
 
     /**
+     * Every recording of a survey, each once. Pages are cut from a list that
+     * changes while it is read: an upload meanwhile repeats a recording on the
+     * next page, a deletion skips one. After a deletion the list is read
+     * again, at most twice.
+     *
+     * @param array $filters listRecordings() filters except page and per_page
+     *
+     * @return array{0:array, 1:array, 2:bool} the recordings, the last list
+     *   payload (questions, retention days) and whether the list is complete
+     *   (false when MAX_LIST_PAGES stopped it)
+     */
+    public function allRecordings($surveyId, array $filters = array())
+    {
+        $attempts = 0;
+        do {
+            $all = array();
+            $page = 1;
+            $total = 0;
+            $shrunk = false;
+            do {
+                $list = $this->listRecordings($surveyId, array('page' => $page, 'per_page' => self::MAX_PAGE_SIZE) + $filters);
+                foreach (isset($list['recordings']) && is_array($list['recordings']) ? $list['recordings'] : array() as $recording) {
+                    $all[(string) $recording['file_reference']] = $recording;
+                }
+                $shrunk = $shrunk || (int) ($list['total'] ?? 0) < $total;
+                $total = (int) ($list['total'] ?? 0);
+                $pages = (int) ($list['pages'] ?? 1);
+                $page++;
+            } while ($page <= $pages && $page <= self::MAX_LIST_PAGES);
+            $attempts++;
+        } while ($shrunk && $attempts < 3);
+
+        return array(array_values($all), $list, $page > $pages);
+    }
+
+    /**
      * Decoded /health payload (no grant needed; 5-second timeout), or null
      * when the service cannot be reached. MediaRecordingQuestion_ServiceHealth
      * caches and interprets it.
@@ -102,7 +147,7 @@ class MediaRecordingQuestion_RecordingsClient
     {
         $this->assertReference($reference);
 
-        return $this->json('POST', $this->surveyPath($surveyId, '/recordings/' . $reference . '/delete'), $surveyId, 'delete', 0, $reference);
+        return $this->json('POST', $this->surveyPath($surveyId, '/recordings/' . $reference . '/delete'), $surveyId, 'delete', self::TIMEOUT_SECONDS, $reference);
     }
 
     /**
@@ -164,7 +209,7 @@ class MediaRecordingQuestion_RecordingsClient
         }
     }
 
-    private function json($method, $url, $surveyId, $action, $timeoutSeconds = 0, $reference = '')
+    private function json($method, $url, $surveyId, $action, $timeoutSeconds = self::TIMEOUT_SECONDS, $reference = '')
     {
         $result = call_user_func($this->transport, $method, $url, $this->headers($surveyId, $action, $reference), null, null, $timeoutSeconds);
         $payload = json_decode((string) $result['body'], true);

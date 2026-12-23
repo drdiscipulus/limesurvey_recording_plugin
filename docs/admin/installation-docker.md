@@ -32,6 +32,20 @@ tested versions are in the [Compatibility Matrix](compatibility.md).
   routers `ls-all` (new server only) and `mrq-upload`.
 - Container names (`limesurvey`, `media-recording-upload`, ...) and router
   names are fixed. To run two instances on one host, rename them.
+- **More time for uploads in Traefik.** Traefik ends every request that takes
+  longer than 60 seconds to arrive. A respondent with a slow connection then
+  never gets a large video through. Add this to Traefik's own static
+  configuration (its `command:` in Docker Compose) and restart Traefik:
+
+  ```text
+  --entrypoints.websecure.transport.respondingTimeouts.readTimeout=30m
+  ```
+
+  In a `traefik.yml` the same setting is
+  `entryPoints: websecure: transport: respondingTimeouts: readTimeout: 30m`
+  (nested keys). It applies to the whole entrypoint; Traefik has no such
+  setting per route. Thirty minutes are enough for the largest video at
+  0.6 Mbit/s.
 - A public host name for the survey with a valid TLS certificate. Browsers
   record only on HTTPS pages.
 - Disk space for the study: about 20 MB per 5-minute standard video and up to
@@ -163,10 +177,12 @@ Also check your existing stack:
 
 - The upload route has priority 220. If your LimeSurvey router has an
   explicit priority, keep it below 220.
-- The rate limit (30 requests per minute and IP address, burst 10) counts per
-  client IP. Raise `MEDIA_RECORDING_RATE_LIMIT_AVERAGE` and
-  `MEDIA_RECORDING_RATE_LIMIT_BURST` if many respondents share one address
-  (campus networks, labs, panel providers).
+- The rate limit (300 requests per minute and IP address, burst 100) counts per
+  client IP. A lecture hall or lab often shares one address: raise
+  `MEDIA_RECORDING_RATE_LIMIT_AVERAGE` and `MEDIA_RECORDING_RATE_LIMIT_BURST`
+  if more than 100 respondents save a recording at the same moment. An
+  environment file from version 2.2 or older still contains 30 and 10; change
+  both.
 
 Continue with step 4, using:
 

@@ -7,8 +7,14 @@ are not published here.
 
 ## 2.2.1 - 2026-12-23
 
-Update from 2.x soon: the first two fixes affect every survey with many
-recordings and every survey that is activated a second time.
+Update from 2.x soon: the first three fixes affect every survey with many
+recordings, every survey that is activated a second time and every recording
+question with LimeSurvey's "Encrypted" setting.
+
+**After the update,** raise Traefik's read timeout (new in the
+[requirements](docs/admin/installation-docker.md#requirements)) and the rate
+limit in your environment file (`MEDIA_RECORDING_RATE_LIMIT_AVERAGE=300`,
+`MEDIA_RECORDING_RATE_LIMIT_BURST=100`).
 
 ### Fixed
 
@@ -22,9 +28,50 @@ recordings and every survey that is activated a second time.
   instead of `old_responses_*`. If this job ran on such a survey with 2.0.0
   to 2.2.0, check the recordings of its earlier runs; the upload service's
   log lists every deletion.
+- Recording questions with LimeSurvey's "Encrypted" setting: the Recordings page
+  showed no response IDs, replaced takes were not deleted, and
+  `mediarecording orphans --apply` deleted the recordings of submitted
+  responses, because the encrypted answers were not recognised. If the
+  answers cannot be decrypted, the job now leaves the survey alone.
 - The Recordings page, single downloads and the ZIP now name the recordings
   of a deactivated survey by response ID. Before, every file was called
   `no-response_...` as soon as the survey was deactivated.
+- A download that ended early (service restarted, time limit) looked complete,
+  so a ZIP could be broken without notice. The ZIP now announces its exact
+  size, browsers report an incomplete download, and long downloads no longer
+  end at PHP's time limit.
+- Recordings uploaded or deleted while the Recordings page or the orphan
+  cleanup reads a long list no longer make it skip or repeat other recordings.
+- Recorder: an upload without any answer now ends with an error and **Save**
+  instead of waiting forever. Errors that saving again cannot solve (session
+  expired, page out of date, too many recordings) say so and ask to reload.
+- Recorder: a phone locked during a recording no longer reports a duration
+  beyond the maximum, which the service refused. If the microphone or camera
+  disappears, the take up to that moment is kept.
+- Leaving the page with an unsaved recording now asks first.
+- If the upload service hangs, respondents reach the end page after a few
+  seconds instead of up to a minute, and administrators get an error instead
+  of an endless wait.
+- Upload service: a full disk for temporary files is reported as
+  `INSUFFICIENT_STORAGE` and a media check that could not run as
+  `MEDIA_CHECK_UNAVAILABLE`, instead of as an invalid recording. Such failures
+  no longer use up the upload limit of the page. Temporary files of
+  interrupted uploads are removed.
+
+### Changed
+
+- The rate limit in the examples is 300 uploads per minute and address with a
+  burst of 100 (before 30 and 10): a lab or lecture hall usually shares one
+  address.
+- The installation guide asks for a longer read timeout in Traefik. Its
+  default ends every upload after 60 seconds, which large videos on slow
+  connections exceed.
+
+### Added
+
+- Tests against real LimeSurvey versions in CI, among them ten survey set-ups,
+  100 simultaneous participants, a failing upload service, Traefik, the
+  largest files and copied surveys.
 
 ## 2.2.0 - 2026-12-16
 

@@ -272,7 +272,13 @@ class AdminApi
         $name = 'survey-' . $surveyId . ($questionId !== '' ? '-question-' . $questionId : '') . '-recordings.zip';
         $threshold = $this->zip64Threshold;
 
-        return Response::stream(200, $this->downloadHeaders('application/zip', $name, null), function ($output) use ($entries, $csv, $threshold): void {
+        $sizes = array();
+        foreach ($entries as $entry) {
+            $sizes[$entry['name']] = (int) filesize($entry['path']);
+        }
+        $size = ZipStreamWriter::size($sizes + array('recordings.csv' => strlen($csv)), $threshold);
+
+        return Response::stream(200, $this->downloadHeaders('application/zip', $name, (string) $size), function ($output) use ($entries, $csv, $threshold): void {
             $zip = new ZipStreamWriter($output, $threshold);
             foreach ($entries as $entry) {
                 $zip->addFile($entry['name'], $entry['path'], (int) (strtotime((string) ($entry['metadata']['created_at'] ?? '')) ?: time()));
@@ -323,19 +329,15 @@ class AdminApi
     }
 
     /** @return array<string,string> */
-    private function downloadHeaders(string $contentType, string $fileName, ?string $length): array
+    private function downloadHeaders(string $contentType, string $fileName, string $length): array
     {
-        $headers = array(
+        return array(
             'Content-Type' => $contentType,
             'Content-Disposition' => 'attachment; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName) . '"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'no-store',
+            'Content-Length' => $length,
         );
-        if ($length !== null) {
-            $headers['Content-Length'] = $length;
-        }
-
-        return $headers;
     }
 
     /** Audit line: who did what on which survey. Never the grant itself. */

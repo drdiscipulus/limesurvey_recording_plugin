@@ -16,6 +16,9 @@ use MediaRecordingUpload\Config;
  */
 class CleanupService
 {
+    /** Unfinished state writes older than a day belong to a request that was killed. */
+    private const TEMPORARY_MAX_AGE_SECONDS = 86400;
+
     private Config $config;
     private AtomicJsonStore $state;
     private RecordingStorage $recordings;
@@ -52,6 +55,7 @@ class CleanupService
             'idempotency_records' => 0,
             'grant_records' => 0,
             'lock_files' => 0,
+            'temporary_files' => 0,
             'invalid_state' => 0,
             'errors' => 0,
         );
@@ -68,6 +72,7 @@ class CleanupService
             $stats
         );
         $this->processLockFiles($cutoff, $dryRun, $stats);
+        $this->processTemporaryFiles($now - self::TEMPORARY_MAX_AGE_SECONDS, $dryRun, $stats);
 
         if (!$dryRun) {
             $this->pruneEmptyMediaDirectories();
@@ -282,6 +287,26 @@ class CleanupService
 
             @flock($handle, LOCK_UN);
             fclose($handle);
+        }
+    }
+
+    /**
+     * Unfinished writes of AtomicJsonStore, left when a request was killed.
+     *
+     * @param array<string,int|bool|string> $stats
+     */
+    private function processTemporaryFiles(int $cutoff, bool $dryRun, array &$stats): void
+    {
+        foreach (array($this->config->getMetadataRoot(), $this->config->getIdempotencyRoot(), $this->config->getGrantUseRoot()) as $root) {
+            foreach (glob($root . DIRECTORY_SEPARATOR . AtomicJsonStore::TEMPORARY_PREFIX . '*') ?: array() as $path) {
+                if (is_link($path) || (int) @filemtime($path) >= $cutoff) {
+                    continue;
+                }
+                $stats['temporary_files']++;
+                if (!$dryRun && !@unlink($path)) {
+                    $stats['errors']++;
+                }
+            }
         }
     }
 

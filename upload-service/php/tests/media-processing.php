@@ -55,6 +55,9 @@ test('media processing remuxes with ffmpeg, measures the duration and refuses un
     };
     $ffmpegExit = 1;
     $reject('INVALID_MEDIA'); // ffmpeg cannot read the file
+    foreach (array(124, 127) as $ffmpegExit) {
+        $reject('MEDIA_CHECK_UNAVAILABLE'); // out of time or not started: not the recording's fault, so it can be sent again
+    }
     $ffmpegExit = 0;
     $probe = array('streams' => array(array('codec_type' => 'audio', 'codec_name' => 'opus')), 'format' => array());
     $reject('INVALID_MEDIA'); // no duration
@@ -78,6 +81,13 @@ test('media processing remuxes with ffmpeg, measures the duration and refuses un
     unlink($processor->process($mp4)['tmp_name']);
     assertTrue(strpos(implode(' ', $commands[0]), '-f mov -i') !== false && strpos(implode(' ', $commands[0]), '-movflags +faststart') !== false, 'MP4 from Safari is remuxed as MP4.');
     assertSame(array(), glob(sys_get_temp_dir() . '/mrq-media-*') ?: array(), 'No temporary files are left behind.');
+    $killed = sys_get_temp_dir() . '/mrq-media-killed';
+    $running = sys_get_temp_dir() . '/mrq-media-running';
+    touch($killed, time() - 7200);
+    touch($running);
+    unlink($processor->process($mp4)['tmp_name']);
+    assertTrue(!file_exists($killed) && file_exists($running), 'Files of killed requests go, those of running ones stay.');
+    unlink($running);
 
     // Readiness: processing on with a missing ffmpeg is a configuration problem.
     env('MEDIA_RECORDING_FFMPEG', '/nonexistent/ffmpeg');

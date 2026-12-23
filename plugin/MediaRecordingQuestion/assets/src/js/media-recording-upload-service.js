@@ -44,6 +44,34 @@
     return error;
   }
 
+  // A phone that loses its connection can leave a request open for many
+  // minutes. An upload gets a minute (the server's media check included) plus
+  // the time its size needs at 30 KB/s; after that it counts as interrupted.
+  // Sending the same take again is safe, the service stores it only once.
+  var BASE_TIME_LIMIT_MS = 60000;
+  var SLOWEST_BYTES_PER_MS = 30;
+
+  function timeLimitMs(bytes) {
+    return BASE_TIME_LIMIT_MS + Math.ceil((bytes || 0) / SLOWEST_BYTES_PER_MS);
+  }
+
+  /**
+   * Run request(signal); the signal aborts it when the browser goes offline
+   * or the time is up.
+   */
+  async function withinTimeLimit(limitMs, request) {
+    var control = new AbortController();
+    var abort = function () { control.abort(); };
+    var timer = window.setTimeout(abort, limitMs);
+    window.addEventListener("offline", abort);
+    try {
+      return await request(control.signal);
+    } finally {
+      window.clearTimeout(timer);
+      window.removeEventListener("offline", abort);
+    }
+  }
+
   function MediaRecordingUploadService(options) {
     options = options || {};
     this.endpoint = normalizeString(options.endpoint || "");
@@ -150,22 +178,26 @@
 
     var attemptId = normalizeString(preparedUpload.attemptId);
     var requestBody = this.buildRequestBody(preparedUpload);
+    var self = this;
     var response;
     var responseText;
     try {
-      response = await this.fetchImpl(this.endpoint, {
-        method: "POST",
-        body: requestBody,
-        // The upload service uses its own bearer grant and never needs the
-        // LimeSurvey session cookie, even when both share an origin.
-        credentials: "omit",
-        headers: {
-          Accept: "application/json",
-          Authorization: "Bearer " + authToken,
-          "Idempotency-Key": attemptId,
-        },
+      await withinTimeLimit(timeLimitMs(preparedUpload.blob.size), async function (signal) {
+        response = await self.fetchImpl(self.endpoint, {
+          method: "POST",
+          body: requestBody,
+          // The upload service uses its own bearer grant and never needs the
+          // LimeSurvey session cookie, even when both share an origin.
+          credentials: "omit",
+          signal: signal,
+          headers: {
+            Accept: "application/json",
+            Authorization: "Bearer " + authToken,
+            "Idempotency-Key": attemptId,
+          },
+        });
+        responseText = await response.text();
       });
-      responseText = await response.text();
     } catch (error) {
       throw uploadError("Upload failed. The upload service could not be reached.", "NETWORK", 0);
     }
@@ -199,6 +231,8 @@
     UNSUPPORTED_MEDIA_TYPE: { key: "upload_error_media", retryable: false },
     FILE_TOO_LARGE: { key: "upload_error_too_large", retryable: false },
     UPLOAD_GRANT_EXPIRED: { key: "upload_error_expired", retryable: false },
+    // The page's grant allows a number of uploads; a reload brings a new grant.
+    GRANT_UPLOAD_LIMIT: { key: "upload_error_limit", retryable: false },
     // Below the hard free-space reserve; space may be freed while the page stays open.
     INSUFFICIENT_STORAGE: { key: "upload_error_storage_full", retryable: true },
     NETWORK: { key: "upload_error_network", retryable: true },
@@ -228,6 +262,13 @@
     }
     if (status === 413) {
       return ERROR_RULES.FILE_TOO_LARGE;
+    }
+    if (status === 401) {
+      return ERROR_RULES.UPLOAD_GRANT_EXPIRED;
+    }
+    if (status === 409) {
+      // The saved answer changed meanwhile, for example in a second tab.
+      return { key: "upload_error_outdated", retryable: false };
     }
     if (status === 429) {
       return { key: "upload_error_rate_limited", retryable: true };
@@ -271,13 +312,19 @@
     }
     var body = new FormData();
     body.append("file_reference", reference);
-    var response = await this.fetchImpl(this.endpoint.replace(/\/$/, "") + "/delete", {
-      method: "POST",
-      credentials: "omit",
-      headers: { Accept: "application/json", Authorization: "Bearer " + config.authToken },
-      body: body,
+    var self = this;
+    var response;
+    var data;
+    await withinTimeLimit(BASE_TIME_LIMIT_MS, async function (signal) {
+      response = await self.fetchImpl(self.endpoint.replace(/\/$/, "") + "/delete", {
+        method: "POST",
+        credentials: "omit",
+        signal: signal,
+        headers: { Accept: "application/json", Authorization: "Bearer " + config.authToken },
+        body: body,
+      });
+      data = await response.json();
     });
-    var data = await response.json();
     if (!response.ok || !data || data.success !== true || data.deleted !== true || data.file_reference !== reference) {
       throw new Error("Deletion failed.");
     }

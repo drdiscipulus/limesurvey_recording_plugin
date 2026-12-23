@@ -13,7 +13,9 @@ require_once dirname(__DIR__) . '/support/LimeSurveyFixtures.php';
  *
  * Surveys: 700001 baseline (no recording), 700002 recording questions
  * (audio, video), 700003+ one empty survey per new-editor run, 690001 one
- * audio question for the test that deactivates its survey.
+ * audio question for the test that deactivates its survey, 690002 eight
+ * video questions for the crowd, 690003 one question per quality preset with
+ * the longest duration, 680001+ the survey variants.
  */
 class TestFixtureCommand extends CConsoleCommand
 {
@@ -23,12 +25,44 @@ class TestFixtureCommand extends CConsoleCommand
     public const RECORDING_SURVEY = 700002;
     public const FIRST_ATTRIBUTE_SURVEY = 700003;
     public const RUNS_SURVEY = 690001;
+    public const CROWD_SURVEY = 690002;
+    public const SIZES_SURVEY = 690003;
+    public const FIRST_VARIANT_SURVEY = 680001;
 
-    /** Seed kinds: survey ID and the "Record the answer" value of each page's question ('' = plain text). */
+    /**
+     * Seed kinds: survey ID and the "Record the answer" value of each page's
+     * question ('' = plain text), or all its recording attributes.
+     */
     private const SEEDS = array(
         'baseline' => array(self::BASELINE_SURVEY, array('')),
         'recording' => array(self::RECORDING_SURVEY, array('', 'audio', 'video', '')),
         'runs' => array(self::RUNS_SURVEY, array('', 'audio')),
+        'crowd' => array(self::CROWD_SURVEY, array('video', 'video', 'video', 'video', 'video', 'video', 'video', 'video')),
+        'sizes' => array(self::SIZES_SURVEY, array(
+            array('mrq_recording' => 'audio', 'mrq_quality' => 'standard', 'mrq_max_duration_seconds' => '300'),
+            array('mrq_recording' => 'audio', 'mrq_quality' => 'high', 'mrq_max_duration_seconds' => '300'),
+            array('mrq_recording' => 'video', 'mrq_quality' => 'standard', 'mrq_max_duration_seconds' => '300'),
+            array('mrq_recording' => 'video', 'mrq_quality' => 'high', 'mrq_max_duration_seconds' => '300'),
+        )),
+    );
+
+    /**
+     * Survey settings that change how LimeSurvey stores or walks responses,
+     * for survey-variants.cjs. "survey" and "question" are LimeSurvey's own
+     * settings, "pages" the recorders per page, "tokens" the number of
+     * access codes.
+     */
+    private const VARIANTS = array(
+        'question-by-question' => array('survey' => array('format' => 'S'), 'pages' => array(array('audio', 'video', 'audio', 'video'), array('video', 'audio', 'video', 'audio'))),
+        'group-by-group' => array('survey' => array('format' => 'G'), 'pages' => array(array('audio', 'video'), array('video', 'audio'))),
+        'all-in-one' => array('survey' => array('format' => 'A'), 'pages' => array(array('video', 'video', 'video', 'video'), array('video', 'video', 'video', 'video'))),
+        'encrypted-answers' => array('question' => array('encrypted' => 'Y')),
+        'access-codes' => array('survey' => array('anonymized' => 'N'), 'tokens' => 10),
+        'access-codes-anonymous' => array('survey' => array('anonymized' => 'Y'), 'tokens' => 10),
+        'metadata-on' => array('survey' => array('anonymized' => 'N', 'datestamp' => 'Y', 'ipaddr' => 'Y', 'refurl' => 'Y', 'savetimings' => 'Y')),
+        'question-types' => array('theme' => true),
+        'two-languages' => array('languages' => array('en', 'de')),
+        'optional' => array('question' => array('mandatory' => 'N')),
     );
 
     public function init()
@@ -59,14 +93,16 @@ class TestFixtureCommand extends CConsoleCommand
         $this->createSurvey($sid, array('en' => 'Compatibility ' . $kind));
         // One question per page.
         $questions = array();
-        foreach ($recordings as $index => $recording) {
+        foreach ($recordings as $index => $attributes) {
+            $attributes = is_array($attributes) ? $attributes : array('mrq_recording' => $attributes);
+            $recording = $attributes['mrq_recording'];
             $group = $this->addGroup($sid, $index, array('en' => 'Page ' . ($index + 1)));
             $question = $this->addQuestion(
                 $sid,
                 $group->gid,
                 'Q' . $index,
                 array('en' => $recording !== '' ? ucfirst($recording) . ' recording question' : 'Enter a test value'),
-                array('mrq_recording' => $recording)
+                $attributes
             );
             $questions[] = array('qid' => $question->qid, 'field' => $question->getBasicFieldName(), 'recording' => $recording);
         }
@@ -74,10 +110,66 @@ class TestFixtureCommand extends CConsoleCommand
         echo json_encode(array('sid' => $sid, 'questions' => $questions, 'activation' => $result), JSON_PRETTY_PRINT) . "\n";
     }
 
+    /**
+     * Create and activate every survey of VARIANTS that does not exist yet.
+     * Prints name => {sid, codes (question code => answer field), tokens}.
+     */
+    public function actionVariants()
+    {
+        $out = array();
+        $sid = self::FIRST_VARIANT_SURVEY;
+        foreach (self::VARIANTS as $name => $variant) {
+            if (Survey::model()->findByPk($sid) === null) {
+                $this->createVariant($sid, $name, $variant);
+            }
+            $tokens = array();
+            for ($number = 1; $number <= ($variant['tokens'] ?? 0); $number++) {
+                $tokens[] = 'code' . $number;
+            }
+            $out[$name] = array('sid' => $sid, 'codes' => array_map(function ($question) {
+                return $question['field'];
+            }, $this->questionFields($sid)), 'tokens' => $tokens);
+            $sid++;
+        }
+        echo json_encode($out) . "\n";
+    }
+
+    private function createVariant($sid, $name, array $variant)
+    {
+        $languages = $variant['languages'] ?? array('en');
+        $this->createSurvey($sid, array_fill_keys($languages, 'Variant ' . $name), ($variant['survey'] ?? array()) + array('allowsave' => 'Y', 'datestamp' => 'N'));
+        $number = 1;
+        foreach ($variant['pages'] ?? array(array('audio'), array('video')) as $index => $recorders) {
+            $group = $this->addGroup($sid, $index, array_fill_keys($languages, 'Page ' . ($index + 1)));
+            foreach ($recorders as $order => $media) {
+                $theme = !empty($variant['theme']) ? array('question_theme_name' => 'mediarecording_' . $media) : array();
+                $this->addQuestion(
+                    $sid,
+                    $group->gid,
+                    'REC' . $number,
+                    array_fill_keys($languages, 'Recording ' . $number),
+                    $theme === array() ? array('mrq_recording' => $media) : array(),
+                    $theme + ($variant['question'] ?? array()) + array('question_order' => $order)
+                );
+                $number++;
+            }
+        }
+        $this->activateSurvey($sid);
+        if (!empty($variant['tokens'])) {
+            Token::createTable($sid);
+            for ($code = 1; $code <= $variant['tokens']; $code++) {
+                $token = Token::create($sid);
+                $token->token = 'code' . $code;
+                $this->saveModel($token);
+            }
+        }
+    }
+
+    /** Every response, decrypted by LimeSurvey itself. */
     public function actionResponses($sid)
     {
         $rows = array_map(function ($row) {
-            return $row->attributes;
+            return $row->decrypt()->attributes;
         }, Response::model($sid)->findAll());
         echo json_encode($rows, JSON_PRETTY_PRINT) . "\n";
     }

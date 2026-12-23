@@ -16,13 +16,6 @@ class MediaRecordingQuestion_RecordingsController
 {
     public const PLUGIN = 'MediaRecordingQuestion';
 
-    /**
-     * Safety stop for fetching a survey's list: 100 pages of 500 are 50,000
-     * recordings, far more than one page view should ever load. Beyond it the
-     * page says so instead of silently showing fewer.
-     */
-    private const MAX_LIST_PAGES = 100;
-
     /** @var MediaRecordingQuestion_UploadConfiguration */
     private $configuration;
 
@@ -81,7 +74,7 @@ class MediaRecordingQuestion_RecordingsController
             'urls' => $this->pageUrls($surveyId, $filters),
         );
         try {
-            list($all, $list, $complete) = $this->allRecordings($surveyId);
+            list($all, $list, $complete) = $this->client()->allRecordings($surveyId);
             if (!$complete) {
                 Yii::log('recordings list cut at ' . count($all) . ' ' . json_encode(array('surveyId' => $surveyId)), 'warning', 'plugin.MediaRecordingQuestion');
                 $view['warning'] = sprintf($this->t('This survey has more recordings than the page can load. Only the first %d are listed and searched.'), count($all));
@@ -151,30 +144,9 @@ class MediaRecordingQuestion_RecordingsController
         $references = $selected ? $this->postedReferences() : array();
         $questionId = $selected ? '' : $this->questionParam();
         $this->relay('archive', $surveyId, function ($onHeaders, $onChunk) use ($surveyId, $questionId, $references) {
-            list($all) = $this->allRecordings($surveyId);
+            list($all) = $this->client()->allRecordings($surveyId);
             $this->client()->streamArchive($surveyId, $questionId, $references, $this->responseIds($surveyId, $all), $onHeaders, $onChunk);
         });
-    }
-
-    /**
-     * Every active recording of the survey (MAX_PAGE_SIZE per request), the
-     * last list payload (questions, retention days) and whether the list is
-     * complete (false when MAX_LIST_PAGES stopped it).
-     *
-     * @return array{0:array, 1:array, 2:bool}
-     */
-    private function allRecordings($surveyId)
-    {
-        $all = array();
-        $page = 1;
-        do {
-            $list = $this->client()->listRecordings($surveyId, array('page' => $page, 'per_page' => MediaRecordingQuestion_RecordingsClient::MAX_PAGE_SIZE));
-            $all = array_merge($all, isset($list['recordings']) && is_array($list['recordings']) ? $list['recordings'] : array());
-            $page++;
-            $pages = (int) ($list['pages'] ?? 1);
-        } while ($page <= $pages && $page <= self::MAX_LIST_PAGES);
-
-        return array($all, $list, $page > $pages);
     }
 
     /** One recording ("reference") or a selection ("references[]"), POST only. */
@@ -196,6 +168,9 @@ class MediaRecordingQuestion_RecordingsController
             } catch (MediaRecordingQuestion_RecordingsException $exception) {
                 $this->logFailure('delete', $surveyId, $exception);
                 $failure = $exception->getErrorCode();
+                if ($exception->getStatus() === 0) {
+                    break; // no answer at all: the other recordings would fail the same way
+                }
             }
         }
         // The outcome travels in the redirect URL: LimeSurvey's admin layout consumes session flashes.
@@ -357,6 +332,7 @@ class MediaRecordingQuestion_RecordingsController
     {
         // Read afresh: LimeSurvey may cache the columns of an earlier activation.
         $schema = Yii::app()->db->schema->getTable($table, true);
+        $answers = MediaRecordingQuestion_StoredAnswers::forLimeSurvey();
         $ids = array();
         foreach ($columns as $questionId => $field) {
             if ($schema === null || !isset($schema->columns[$field])) {
@@ -365,14 +341,15 @@ class MediaRecordingQuestion_RecordingsController
                 continue;
             }
             foreach (array_chunk($byQuestion[$questionId], 500) as $chunk) {
+                $stored = $answers->searchValues($chunk);
                 // select() quotes the column itself; the WHERE clause is built by Yii with parameters.
                 $rows = Yii::app()->db->createCommand()
                     ->select(array('id', $field))
                     ->from($table)
-                    ->where(array('in', $field, $chunk))
+                    ->where(array('in', $field, array_map('strval', array_keys($stored))))
                     ->queryAll();
                 foreach ($rows as $row) {
-                    $ids[(string) $row[$field]] = (int) $row['id'];
+                    $ids[$stored[(string) $row[$field]]] = (int) $row['id'];
                 }
             }
         }
