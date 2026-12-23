@@ -8,7 +8,7 @@
         <lastUpdate>2026-12-16</lastUpdate>
         <author>Jens Schüler</author>
         <license>GPL-3.0-only</license>
-        <version>2.2.1</version>
+        <version>2.2.2</version>
         <apiVersion>6.0</apiVersion>
         <description>
             Short free text question that records audio in the browser. Installed and rendered by the MediaRecordingQuestion plugin; the recording settings are the plugin's question attributes.
