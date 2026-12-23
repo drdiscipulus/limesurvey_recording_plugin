@@ -42,6 +42,7 @@ function docker(args, {input, env} = {}) {
     encoding: input === undefined ? 'utf8' : undefined,
     input,
     env: env ? {...process.env, ...env} : process.env,
+    maxBuffer: 256 * 1024 * 1024, // Node's 1 MB is too little for thousands of recordings
   });
   return output.toString().trim();
 }

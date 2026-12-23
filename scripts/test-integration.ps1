@@ -151,7 +151,7 @@ try {
         Invoke-Checked 'node' @('tests/integration/respondent-paths.cjs')
         Invoke-Checked 'node' @('tests/integration/response-changes.cjs')
     }
-    # 100 participants at once, then a failing upload service, then a real Traefik.
+    # 100 and 500 participants at once, then a failing upload service, then a real Traefik.
     if (((Invoke-Fixture @('exists', '--sid=690002')) -join '').Trim() -ne '1') {
         Invoke-Fixture @('seed', '--kind=crowd') | Out-Host
         Invoke-Checked 'node' @('tests/integration/crowd.cjs')

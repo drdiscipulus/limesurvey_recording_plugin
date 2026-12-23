@@ -94,12 +94,14 @@ requirement:
   LimeSurvey, on the survey's Recordings page, with their LimeSurvey
   permissions. No extra tool, account or file share is needed.
 
-The integration tests let 100 participants with eight short videos each work at
-the same time, and upload the longest recording of every preset once. Larger
-instances, many simultaneous uploads of long videos or a setup without Docker
-have not been measured; plan disk space from the
-[size limits](configuration.md) and the retention period, and test under
-the expected load first.
+The integration tests let 500 participants with eight short videos each work at
+the same time (4,000 uploads in about two minutes on a computer with 4 CPU
+cores), and upload the longest recording of every preset once. The Recordings
+page always loads the whole list of its survey: with 10,000 recordings that
+took 6 seconds, with 20,000 already 20 seconds on the same computer. Many
+simultaneous uploads of long videos and a setup without Docker have not been
+measured. Plan disk space from the [size limits](configuration.md) and the
+retention period, and test under the expected load first.
 
 ## Known Limitations
 

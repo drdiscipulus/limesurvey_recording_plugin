@@ -106,7 +106,7 @@ Files in `tests/integration/`:
 | `response-changes.cjs` | what happens to recordings when responses change: a second activation, imported responses with the same IDs, a deleted response, a full quota, "Exit and clear survey", a deleted survey |
 | `survey-runs.cjs` | 600 recordings in one survey, then deactivation and the next activation |
 | `survey-variants.cjs` | ten survey set-ups (question by question, all in one, encrypted answers, access codes, anonymised, two languages, ...): references, response IDs, ZIP names, and the orphan cleanup before and after a new activation |
-| `crowd.cjs` | 100 participants with eight videos each at the same time |
+| `crowd.cjs` | 100, then 500 participants with eight videos each at the same time; `MRQ_TEST_PARTICIPANTS=50,1000` changes the rounds |
 | `faults.cjs` | the upload service hangs, stops and restarts while a study runs |
 | `behind-traefik.cjs` | a real Traefik with the labels and the read timeout of the Docker example: 80 uploads from one address, a 75-second upload, blocked admin routes |
 | `largest-files.cjs` | the longest recording of every preset through upload, download and ZIP, compared by hash |

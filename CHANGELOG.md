@@ -84,8 +84,8 @@ limit in your environment file (`MEDIA_RECORDING_RATE_LIMIT_AVERAGE=300`,
 
 - Tests against real LimeSurvey versions in CI, among them ten survey set-ups,
   the ways respondents take through a survey (conditions, "Resume later",
-  second device, two tabs, reloads, screen-out), changed and deleted responses, 100
-  simultaneous participants, a failing upload service, Traefik, the largest
+  second device, two tabs, reloads, screen-out), changed and deleted responses,
+  500 simultaneous participants, a failing upload service, Traefik, the largest
   files and copied surveys.
 - The guide for survey authors explains conditions on recordings and what to do
   before deleting a survey.
