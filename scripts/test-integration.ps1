@@ -146,7 +146,12 @@ try {
     if (((Invoke-Fixture @('exists', '--sid=680001')) -join '').Trim() -ne '1') {
         Invoke-Checked 'node' @('tests/integration/survey-variants.cjs')
     }
-    # 100 participants at once, then a failing upload service, then a real Traefik.
+    # Other ways through a survey, and what authors do with responses.
+    if (((Invoke-Fixture @('exists', '--sid=660001')) -join '').Trim() -ne '1') {
+        Invoke-Checked 'node' @('tests/integration/respondent-paths.cjs')
+        Invoke-Checked 'node' @('tests/integration/response-changes.cjs')
+    }
+    # 100 and 500 participants at once, then a failing upload service, then a real Traefik.
     if (((Invoke-Fixture @('exists', '--sid=690002')) -join '').Trim() -ne '1') {
         Invoke-Fixture @('seed', '--kind=crowd') | Out-Host
         Invoke-Checked 'node' @('tests/integration/crowd.cjs')

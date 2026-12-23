@@ -292,10 +292,11 @@ class MediaRecordingQuestion_RecordingsController
      * LimeSurvey response IDs whose saved answers hold these recordings;
      * recordings without a saved answer have none.
      *
-     * An active survey is read from its response table. A deactivated one
-     * (authors often stop a survey before they download) is read from its
-     * newest archive that knows any of the recordings. IDs of several tables
-     * are never mixed: every activation counts its responses from 1 again.
+     * Read from the response table of an active survey and from the archives
+     * of earlier activations (authors often stop a survey before they
+     * download). LimeSurvey usually continues counting after an activation.
+     * An archive whose IDs overlap with a newer table is left out: the same
+     * number would then stand for two participants.
      *
      * @return array<string,int> reference => response ID
      */
@@ -310,15 +311,22 @@ class MediaRecordingQuestion_RecordingsController
             $byQuestion[(int) $recording['question_id']][] = (string) $recording['file_reference'];
         }
         $columns = $this->recordingColumns($surveyId, array_keys($byQuestion));
-        $tables = $survey->active === 'Y' ? array($survey->responsesTableName) : MediaRecordingQuestion_ResponseArchives::tables($surveyId);
+        $tables = MediaRecordingQuestion_ResponseArchives::tables($surveyId);
+        if ($survey->active === 'Y') {
+            array_unshift($tables, $survey->responsesTableName);
+        }
+        $ids = array();
+        $lowestSeen = PHP_INT_MAX;
         foreach ($tables as $table) {
-            $ids = $this->responseIdsInTable($table, $columns, $byQuestion);
-            if ($ids !== array()) {
-                return $ids;
+            $range = Yii::app()->db->createCommand()->select('MIN(id) AS lowest, MAX(id) AS highest')->from($table)->queryRow();
+            if ($range['highest'] === null || (int) $range['highest'] >= $lowestSeen) {
+                continue;
             }
+            $lowestSeen = (int) $range['lowest'];
+            $ids += $this->responseIdsInTable($table, $columns, $byQuestion);
         }
 
-        return array();
+        return $ids;
     }
 
     /**

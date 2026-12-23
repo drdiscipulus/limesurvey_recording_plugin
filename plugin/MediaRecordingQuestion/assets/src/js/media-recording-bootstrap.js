@@ -29,7 +29,7 @@
     for (var i = 0; i < shells.length; i += 1) {
       var controller = shells[i].__mediaRecordingQuestionController;
       // Hidden (irrelevant) questions never block navigation.
-      if (controller && !controller.destroyed && shells[i].getClientRects().length && controller.blocksFormSubmission()) {
+      if (controller && !controller.destroyed && controller.isVisible() && controller.blocksFormSubmission()) {
         return controller;
       }
     }

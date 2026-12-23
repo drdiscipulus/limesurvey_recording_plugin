@@ -10,7 +10,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const support = require('./support.cjs');
 
-const { base, docker, fixture, recordingMetadata, adminPassword } = support;
+const { base, docker, fixture, recordingMetadata, readZip, adminPassword } = support;
 const SID = support.RECORDING_SURVEY;
 // Every admin grant starts with this encoded header; it must never leave the server.
 const GRANT_PREFIX = Buffer.from('{"alg":"HS256","typ":"MRQ-ADMIN"}').toString('base64url');
@@ -32,14 +32,6 @@ async function toolsMenuLink(page) {
   await page.waitForLoadState('networkidle');
   const link = page.locator('#mrq-recordings-menu, a[href*="recordingsPage"]');
   return (await link.count()) ? link.first().getAttribute('href') : null;
-}
-
-function zipEntries(bytes) {
-  // LimeSurvey's image has the zip extension: an independent reader of our stream.
-  const script = '$f=tempnam(sys_get_temp_dir(),"z");file_put_contents($f,stream_get_contents(STDIN));$z=new ZipArchive;'
-    + 'if($z->open($f,ZipArchive::CHECKCONS)!==true){exit(1);}$o=[];for($i=0;$i<$z->numFiles;$i++){$s=$z->statIndex($i);'
-    + '$o[$s["name"]]=["size"=>$s["size"],"sha256"=>hash("sha256",$z->getFromIndex($i))];}echo json_encode(["entries"=>$o,"csv"=>$z->getFromName("recordings.csv")]);';
-  return JSON.parse(docker(['exec', '-T', 'limesurvey', 'php', '-r', script], {input: bytes}));
 }
 
 (async () => {
@@ -88,8 +80,8 @@ function zipEntries(bytes) {
       admin.page.waitForEvent('download'),
       admin.page.locator('[data-mrq-bulk-download]').click(),
     ]);
-    const selectionZip = zipEntries(fs.readFileSync(await selectionDownload.path()));
-    assert.equal(Object.keys(selectionZip.entries).filter(name => name !== 'recordings.csv').length, 2, `selection ZIP: ${Object.keys(selectionZip.entries)}`);
+    const selectionZip = readZip(fs.readFileSync(await selectionDownload.path()));
+    assert.equal(Object.keys(selectionZip.hashes).filter(name => name !== 'recordings.csv').length, 2, `selection ZIP: ${Object.keys(selectionZip.hashes)}`);
     await admin.page.goto(new URL(pageUrl, base).href);
     for (const code of ['Q1', 'Q2']) {
       const row = admin.page.locator(`[data-mrq-recording="${metadata[code].file_reference}"]`);
@@ -117,16 +109,16 @@ function zipEntries(bytes) {
     const archive = await admin.context.request.get(new URL(archiveUrl, base).href);
     assert.equal(archive.status(), 200);
     assert.equal(archive.headers()['content-type'], 'application/zip');
-    const zip = zipEntries(await archive.body());
+    const zip = readZip(await archive.body());
     for (const code of ['Q1', 'Q2']) {
       // <response ID>_<question code>; a reference suffix appears only when an earlier run left a same-named file.
-      const name = Object.keys(zip.entries).find(entry => zip.entries[entry].sha256 === metadata[code].file_sha256);
-      assert.match(name || '', new RegExp(`^${response.id}_${code}(_[A-Za-z0-9_-]{22})?[.](webm|m4a|mp4)$`), `ZIP entry for ${code}: ${Object.keys(zip.entries)}`);
+      const name = Object.keys(zip.hashes).find(entry => zip.hashes[entry] === metadata[code].file_sha256);
+      assert.match(name || '', new RegExp(`^${response.id}_${code}(_[A-Za-z0-9_-]{22})?[.](webm|m4a|mp4)$`), `ZIP entry for ${code}: ${Object.keys(zip.hashes)}`);
     }
     const csv = zip.csv.trim().split('\n');
     assert.ok(csv[0].includes('deletion_due_at') && csv[0].includes('response_id') && !csv[0].includes('identity'), csv[0]);
     assert.ok(csv.some(line => line.includes(metadata.Q1.file_reference) && line.includes(`,${response.id},`)), 'the CSV row carries the response ID');
-    evidence.zip = Object.keys(zip.entries);
+    evidence.zip = Object.keys(zip.hashes);
 
     // Reader: survey read + responses read, no delete.
     const reader = await login(browser, 'researcher', process.env.RESEARCHER_PASSWORD);

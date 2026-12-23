@@ -14,6 +14,7 @@
  * - media-recording-capture.js: devices, MediaRecorder, timer
  * - media-recording-review.js: preview playback of a take
  * - media-recording-answer.js: upload, replace, delete, the answer field
+ * - media-recording-page-events.js: leaving the page, questions LimeSurvey hides
  *
  * Collaborators:
  * - StateRules: states, visible actions, validity (pure rules)
@@ -181,6 +182,7 @@
     this.updatePlaybackProgress = this.updatePlaybackProgress.bind(this);
     this.handlePageHide = this.handlePageHide.bind(this);
     this.handleBeforeUnload = this.handleBeforeUnload.bind(this);
+    this.handleRelevanceOff = this.handleRelevanceOff.bind(this);
     this.handleDataAvailableBound = this.handleDataAvailable.bind(this);
     this.handleRecorderStopBound = this.handleRecorderStop.bind(this);
     this.handleRecorderErrorBound = this.handleRecorderError.bind(this);
@@ -237,7 +239,7 @@
 
   proto.bindEvents = function () {
     var self = this;
-    window.addEventListener("pagehide", this.handlePageHide);
+    this.bindPageEvents();
     Object.keys(this.buttons).forEach(function (action) {
       self.buttons[action].addEventListener("click", self.handleActionClick);
     });
@@ -288,16 +290,16 @@
 
     if (Config.isValidFileReference(rendered)) {
       this.showRestoredAnswer(rendered);
-    } else if (Config.isValidFileReference(persisted) && !recovery.hasDirtyAttemptMarker()) {
+    } else if (Config.isValidFileReference(persisted)) {
+      // Saved before the page was left; an interrupted replacement changes nothing.
       this.setStoredFileReference(persisted);
-      this.lastUploadedFileReference = persisted;
-      this.transitionTo(STATES.UPLOAD_SUCCESS, { statusKey: "status_upload_complete" });
+      this.showRestoredAnswer(persisted);
     } else if (rendered !== "") {
       this.transitionTo(STATES.UPLOAD_ERROR, { statusKey: "status_invalid_stored_reference" });
-    } else if (recovery.hasDirtyAttemptMarker()) {
-      this.transitionTo(STATES.UPLOAD_ERROR, { statusKey: "status_previous_upload_incomplete" });
     } else {
-      this.transitionTo(STATES.READY, { statusKey: "status_ready" });
+      var interrupted = recovery.hasDirtyAttemptMarker();
+      recovery.clearDirtyAttemptMarker();
+      this.transitionTo(STATES.READY, { statusKey: interrupted ? "status_previous_attempt_lost" : "status_ready" });
     }
   };
 
@@ -394,26 +396,6 @@
     }
     if (nextState === STATES.READY || nextState === STATES.IDLE) {
       this.mode.clearLivePreview(this.elements);
-    }
-  };
-
-  /**
-   * Back, reload and closing the tab would drop an unsaved take without a
-   * word, so the browser asks first. The listener exists only while there is
-   * something to lose: it keeps some browsers from caching the page. iOS
-   * Safari never asks.
-   */
-  proto.updateUnloadGuard = function () {
-    window.removeEventListener("beforeunload", this.handleBeforeUnload);
-    if (!this.screenOutRequested && StateRules.hasUnsavedTake(this.snapshot())) {
-      window.addEventListener("beforeunload", this.handleBeforeUnload);
-    }
-  };
-
-  proto.handleBeforeUnload = function (event) {
-    if (!this.screenOutRequested) {
-      event.preventDefault();
-      event.returnValue = "";
     }
   };
 
@@ -601,25 +583,6 @@
     }
   };
 
-  /**
-   * A normal unload tears down. The back/forward cache must never keep a
-   * live microphone or camera: unfinished attempts return to Start, finished
-   * takes stay reviewable and only playback pauses.
-   */
-  proto.handlePageHide = function (event) {
-    if (!event.persisted) {
-      this.destroy();
-    } else if (this.preparationController || this.mediaRecorder) {
-      if (this.preparationController) {
-        this.preparationController.abort();
-        this.preparationController = null;
-      }
-      this.resetToReadyState({ preserveStoredReference: true });
-    } else {
-      this.mode.pausePreview(this.elements);
-    }
-  };
-
   /** Release devices, timers, object URLs and listeners; never changes answers or recovery markers. */
   proto.destroy = function () {
     var self = this;
@@ -628,8 +591,7 @@
     }
     this.destroyed = true;
     this.previewAttempt += 1;
-    window.removeEventListener("pagehide", this.handlePageHide);
-    window.removeEventListener("beforeunload", this.handleBeforeUnload);
+    this.unbindPageEvents();
     window.clearTimeout(this.recorderErrorTimer);
     Object.keys(this.buttons).forEach(function (action) {
       self.buttons[action].removeEventListener("click", self.handleActionClick);

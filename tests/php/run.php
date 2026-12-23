@@ -21,5 +21,6 @@ require __DIR__ . '/retention.php';
 require __DIR__ . '/curl-transport.php';
 require __DIR__ . '/recordings-list.php';
 require __DIR__ . '/stored-answers.php';
+require __DIR__ . '/asset-publisher.php';
 
 echo 'Plugin security tests passed (' . $assertions . " assertions).\n";

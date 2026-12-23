@@ -14,11 +14,9 @@ const assert = require('node:assert/strict');
 const support = require('./support.cjs');
 const { Respondent } = require('./respondent.cjs');
 
-const { fixture, mediarecording, recordingMetadata } = support;
+const { fixture, mediarecording, orphans, recordingMetadata } = support;
 const PARTICIPANTS = 3;
 
-/** References the cleanup would delete. */
-const orphans = sid => [...mediarecording('orphans', `--sid=${sid}`).matchAll(/(rec_\S+) .*\(would delete\)/g)].map(match => match[1]);
 const sorted = values => [...values].sort();
 
 async function checkVariant(admin, name, {sid, codes, tokens}) {

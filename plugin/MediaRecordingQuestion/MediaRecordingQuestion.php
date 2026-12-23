@@ -13,6 +13,7 @@ require_once __DIR__ . '/helpers/ByteFormat.php';
 require_once __DIR__ . '/helpers/QualityPresets.php';
 require_once __DIR__ . '/helpers/RecordingAttributes.php';
 require_once __DIR__ . '/services/Diagnostic.php';
+require_once __DIR__ . '/services/AssetPublisher.php';
 require_once __DIR__ . '/services/AssetRegistry.php';
 require_once __DIR__ . '/services/SurveySession.php';
 require_once __DIR__ . '/services/ResponseSubject.php';

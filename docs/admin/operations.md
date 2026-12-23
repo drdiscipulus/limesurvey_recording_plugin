@@ -127,9 +127,10 @@ decrypted for this comparison. If that fails, for example because LimeSurvey's
 encryption keys are missing, the command deletes nothing in this survey, says
 so and exits with status 1. It does the same when the upload service cannot be
 reached. Only active surveys are checked; recordings of questions that no
-longer exist are kept. Deleting
-a response in LimeSurvey therefore also removes its recordings after the
-waiting time. Choose a longer waiting time when participants may take longer
+longer exist are kept, and so are those of a deleted survey until retention
+cleanup. Deleting a response in LimeSurvey therefore also removes its
+recordings after the waiting time, and a response that met a full quota counts
+as not submitted. Choose a longer waiting time when participants may take longer
 than two days to finish (`--sid=123456` limits the command to one survey).
 
 Grants and recordings are not tied to one LimeSurvey installation. Never
@@ -181,9 +182,11 @@ Downloads are named `<response ID>_<question code>.<ext>`; recordings without
 a submitted response `no-response_<question code>_<reference>.<ext>`. The
 upload service stores files neutrally (`<survey ID>/<question ID>/<reference>.<ext>`)
 and does not know response IDs, so the plugin looks them up in LimeSurvey and
-passes them with every download. For a deactivated survey it reads them from
-the newest archived response table that refers to any of the recordings. ZIPs contain `recordings.csv` with file
-name, reference, response ID and the recording details.
+passes them with every download. It reads the survey's response table and the
+archived tables of earlier activations, except archives whose response IDs
+overlap with a newer table (the number would then stand for two
+participants). ZIPs contain `recordings.csv` with file name, reference,
+response ID and the recording details.
 
 LimeSurvey fetches the data from the upload service server to server with a
 60-second grant scoped to one survey and one action; the browser never talks

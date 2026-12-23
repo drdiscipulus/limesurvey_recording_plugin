@@ -98,8 +98,9 @@ page with their LimeSurvey permissions, without any extra tool. Details:
 
 ## Known Limitations
 
-- A broad test on different devices is still pending: Safari (iPhone, iPad,
-  Mac) and Chrome on Android have not been tested on real devices. Run a
+- A broad test on different devices is still pending: version 2.2.0 was tried by
+  hand on one iPhone (Safari); iPad, Mac and Chrome on Android have not been
+  tested on real devices. Run a
   pretest with your target group's devices before every field start.
 - The installation without Docker is documented and its examples were
   checked, but the project's own test setup is Docker; it has not yet been

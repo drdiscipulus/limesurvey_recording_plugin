@@ -4,7 +4,7 @@
 // scripts/test-integration.ps1 after the recording walk):
 //   - a pause threshold above the free space pauses the upload service;
 //   - new participants of the recording survey get LimeSurvey's exit page,
-//     a participant already inside continues, a survey without recording
+//     participants inside or coming back continue, a survey without recording
 //     questions stays open;
 //   - the Recordings page shows a banner, the administrators get one mail;
 //   - /health through a proxy shows the state only;
@@ -13,9 +13,8 @@
 //     response refers to and keeps the submitted ones.
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const support = require('./support.cjs');
+const { Respondent } = require('./respondent.cjs');
 
 const { base, uploadUrl, docker, fixture, mediarecording, recordingMetadata } = support;
 const SID = support.RECORDING_SURVEY;
@@ -50,6 +49,43 @@ async function enterSurvey(browser, sid) {
   return {context, page};
 }
 
+async function recordFirstPage(participant) {
+  await participant.open();
+  const [recorder] = participant.recorders();
+  return participant.send({[recorder.field]: await participant.record(recorder)});
+}
+
+/**
+ * Two participants record on the first page and leave: one with an access
+ * code, one with "Resume later". A second access code stays unused.
+ */
+async function leaveUnfinished() {
+  const [codes, saved] = [support.RETURNING_SURVEY, support.RETURNING_SURVEY + 1];
+  const login = {name: 'returning', password: 'local-Pass-1'};
+  // Once per stack: the unfinished responses stay for the next run.
+  if (fixture('exists', `--sid=${codes}`) !== 1) {
+    const pages = ['REC1', 'REC2'].map(code => [{code, attributes: {mrq_recording: 'audio'}}]);
+    support.createSurvey({sid: codes, tokens: 2, survey: {anonymized: 'N', tokenanswerspersistence: 'Y'}, pages});
+    support.createSurvey({sid: saved, survey: {allowsave: 'Y'}, pages});
+    const invited = await recordFirstPage(new Respondent(codes, {token: 'code1'}));
+    assert.equal(invited.recorders().length, 1);
+    const later = await recordFirstPage(new Respondent(saved));
+    await later.send({}, {saveall: 'saveall'});
+    await later.send({savename: login.name, savepass: login.password, savepass2: login.password}, {savesubmit: 'submit'});
+  }
+
+  return async function assertTheyMayFinish() {
+    const invited = await new Respondent(codes, {token: 'code1'}).open();
+    assert.equal(invited.recorders().length, 1, 'an access code with an unfinished response continues');
+    const unused = await new Respondent(codes, {token: 'code2'}).open();
+    assert.ok(unused.text().includes(UNAVAILABLE), 'a new participant with an access code has to wait');
+    const back = new Respondent(saved);
+    await back.load(`${base}/index.php/${saved}?loadall=reload&lang=en`);
+    await back.send({loadname: login.name, loadpass: login.password}, {loadall: 'reload'});
+    assert.equal(back.recorders().length, 1, `a response saved with "Resume later" continues: ${back.text().slice(0, 300)}`);
+  };
+}
+
 // Administrator, and the Recordings page URL from the Responses page link.
 async function login(browser) {
   const {context, page} = await support.login(browser);
@@ -72,6 +108,8 @@ async function login(browser) {
     await inside.page.locator('input[type=text]').first().fill('inside-before-pause');
     await inside.page.locator('#ls-button-submit').click();
     await expect(inside.page.locator('[data-mrq-root]').first()).toBeVisible();
+
+    const assertTheyMayFinish = await leaveUnfinished();
 
     await restartUploadService('100000', 'paused');
     const proxied = await health({'X-Forwarded-For': '203.0.113.9'});
@@ -117,6 +155,9 @@ async function login(browser) {
     const incident = fixture('storageIncident').incident;
     assert.ok(incident && incident.notified.includes('site') && incident.notified.includes(`survey:${SID}`), JSON.stringify(incident));
 
+    // Participants who come back to an unfinished response continue too.
+    await assertTheyMayFinish();
+
     await restartUploadService('5', 'ok');
     const after = await enterSurvey(browser, SID);
     await expect(after.page.locator('#ls-button-submit')).toBeVisible();
@@ -127,23 +168,10 @@ async function login(browser) {
     console.log('Storage pause passed');
 
     // Orphans: participant C uploads, never submits; the upload is backdated three days.
-    await after.page.locator('input[type=text]').first().fill('orphan-participant');
-    await after.page.locator('#ls-button-submit').click();
-    await expect(after.page.locator('[data-mrq-root]').first()).toBeVisible();
-    const grant = (await after.page.content()).match(/"authToken":"([^"]+)"/)[1];
-    const media = JSON.parse(Buffer.from(grant.split('.')[1], 'base64url').toString()).med;
-    const form = new FormData();
-    form.append('file', new Blob([fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'media', `${media}.webm`))], {type: `${media}/webm`}), 'recording.webm');
-    form.append('duration_ms', '3960');
-    const uploaded = await fetch(`${uploadUrl}/api/v1/recordings`, {
-      method: 'POST', body: form,
-      headers: {Origin: base, Authorization: `Bearer ${grant}`, 'Idempotency-Key': `orphan-${Date.now()}`},
-    });
-    assert.equal(uploaded.status, 201, await uploaded.clone().text());
-    const orphan = (await uploaded.json()).file_reference;
-    const old = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
-    docker(['exec', '-T', 'upload-service', 'php', '-r',
-      `$f="/recording-state/metadata/${orphan}.json";$m=json_decode(file_get_contents($f),true);$m["created_at"]="${old}";file_put_contents($f,json_encode($m));`]);
+    const leaver = await new Respondent(SID).open();
+    await leaver.send(leaver.words());
+    const orphan = await leaver.record(leaver.recorders()[0]);
+    support.backdateRecordings(SID, 3);
 
     const submitted = fixture('responses', `--sid=${SID}`).filter(row => row.submitdate)
       .flatMap(row => Object.values(row)).filter(value => typeof value === 'string' && value.startsWith('rec_'));

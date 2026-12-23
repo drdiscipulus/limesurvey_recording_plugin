@@ -10,20 +10,7 @@
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { base, fixture, recordingMetadata, login, clickAction } = require('./support.cjs');
-
-async function recordAndSave(page) {
-  await clickAction(page, 'start');
-  await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'recording', {timeout: 15000});
-  await page.waitForTimeout(1300);
-  await clickAction(page, 'stop');
-  await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'stopped');
-  const uploaded = page.waitForResponse(r => r.url().includes('/api/v1/recordings') && r.request().method() === 'POST');
-  await clickAction(page, 'upload');
-  assert.equal((await uploaded).status(), 201);
-  await page.waitForFunction(() => document.querySelector('[data-mrq-answer-field]')?.value.startsWith('rec_s1_'));
-  return page.locator('[data-mrq-answer-field]').inputValue();
-}
+const { base, fixture, recordingMetadata, login, recordAndSave } = require('./support.cjs');
 
 (async () => {
   const browser = await chromium.launch({args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});

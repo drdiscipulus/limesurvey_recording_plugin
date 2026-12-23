@@ -10,32 +10,19 @@
 //     of the archived run and still finds a real orphan.
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const support = require('./support.cjs');
+const { Respondent } = require('./respondent.cjs');
 
-const { base, uploadUrl, docker, fixture, mediarecording, recordingMetadata } = support;
+const { docker, fixture, mediarecording, recordingMetadata } = support;
 const SID = support.RUNS_SURVEY;
 const COUNT = Number(process.env.MRQ_TEST_RUN_COUNT || 600);
 const orphans = (...args) => mediarecording('orphans', `--sid=${SID}`, ...args);
 
 /** Upload one recording as a respondent who never submits. */
-async function uploadOne(browser) {
-  const page = await (await browser.newContext()).newPage();
-  await page.goto(`${base}/index.php/${SID}?newtest=Y&lang=en`);
-  await page.locator('input[type=text]').first().fill('runs-respondent');
-  await page.locator('#ls-button-submit').click();
-  await expect(page.locator('[data-mrq-root]').first()).toBeVisible();
-  const grant = (await page.content()).match(/"authToken":"([^"]+)"/)[1];
-  const form = new FormData();
-  form.append('file', new Blob([fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'media', 'audio.webm'))], {type: 'audio/webm'}), 'recording.webm');
-  form.append('duration_ms', '3960');
-  const response = await fetch(`${uploadUrl}/api/v1/recordings`, {
-    method: 'POST', body: form,
-    headers: {Origin: base, Authorization: `Bearer ${grant}`, 'Idempotency-Key': `runs-${Date.now()}`},
-  });
-  assert.equal(response.status, 201, await response.clone().text());
-  return (await response.json()).file_reference;
+async function uploadOne() {
+  const respondent = await new Respondent(SID).open();
+  await respondent.send(respondent.words());
+  return respondent.record(respondent.recorders()[0]);
 }
 
 /** Backdate the upload by three days and copy it COUNT times under new references. */
@@ -76,7 +63,7 @@ async function assertNamedByResponse(admin, ids, when) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    const unsubmitted = await uploadOne(browser);
+    const unsubmitted = await uploadOne();
     const references = multiply(unsubmitted);
     const {ids} = fixture('submitRecordings', `--sid=${SID}`, '--code=Q1', '--pattern=rec_runs_%06d', `--count=${COUNT}`);
     assert.equal(ids.length, COUNT);

@@ -211,11 +211,6 @@ providers).
    only in the file, because only the orphan job reads it.
 3. Open a question in the question editor. Missing or wrong settings are
    shown there as an error message.
-4. After every replacement of plugin files, flush published assets:
-
-   ```bash
-   cd /var/www/limesurvey && sudo -u www-data php application/commands/console.php flushassets
-   ```
 
 ## 7. Scheduled Jobs
 

@@ -15,7 +15,8 @@ require_once dirname(__DIR__) . '/support/LimeSurveyFixtures.php';
  * (audio, video), 700003+ one empty survey per new-editor run, 690001 one
  * audio question for the test that deactivates its survey, 690002 eight
  * video questions for the crowd, 690003 one question per quality preset with
- * the longest duration, 680001+ the survey variants.
+ * the longest duration, 680001+ the survey variants, 660001+ and 670001+ the
+ * surveys respondent-paths.cjs and response-changes.cjs describe themselves.
  */
 class TestFixtureCommand extends CConsoleCommand
 {
@@ -155,13 +156,78 @@ class TestFixtureCommand extends CConsoleCommand
             }
         }
         $this->activateSurvey($sid);
-        if (!empty($variant['tokens'])) {
-            Token::createTable($sid);
-            for ($code = 1; $code <= $variant['tokens']; $code++) {
-                $token = Token::create($sid);
-                $token->token = 'code' . $code;
-                $this->saveModel($token);
+        $this->addTokens($sid, (int) ($variant['tokens'] ?? 0));
+    }
+
+    /**
+     * Create one survey from a JSON description (base64, so no shell quoting
+     * is needed) and print question code => {qid, gid, field}. Keys: sid,
+     * survey (settings), pages (list of question lists), active, tokens
+     * (number of access codes), fullQuota (yes/no question whose "yes" ends
+     * the survey), urlParameters (names for {PASSTHRU:...}). A
+     * question has code, text, attributes (e.g. mrq_recording) and settings
+     * (e.g. mandatory, relevance, type).
+     */
+    public function actionSurvey($spec)
+    {
+        $spec = json_decode((string) base64_decode($spec), true);
+        $sid = (int) $spec['sid'];
+        if (Survey::model()->findByPk($sid) === null) {
+            $languages = $spec['languages'] ?? array('en');
+            $this->createSurvey($sid, array_fill_keys($languages, 'Survey ' . $sid), $spec['survey'] ?? array());
+            foreach ($spec['pages'] as $page => $questions) {
+                $group = $this->addGroup($sid, $page, array_fill_keys($languages, 'Page ' . ($page + 1)));
+                foreach ($questions as $order => $question) {
+                    $texts = array();
+                    foreach ($languages as $language) {
+                        $texts[$language] = $question['text'] ?? 'Question ' . $question['code'] . ' (' . $language . ')';
+                    }
+                    $this->addQuestion($sid, $group->gid, $question['code'], $texts, $question['attributes'] ?? array(), ($question['settings'] ?? array()) + array('question_order' => $order));
+                }
             }
+            foreach ($spec['urlParameters'] ?? array() as $name) {
+                $parameter = new SurveyURLParameter();
+                $parameter->setAttributes(array('sid' => $sid, 'parameter' => $name));
+                $this->saveModel($parameter);
+            }
+            if (isset($spec['fullQuota'])) {
+                $this->addFullQuota($sid, $spec['fullQuota'], $languages);
+            }
+            if ($spec['active'] ?? true) {
+                $this->activateSurvey($sid);
+            }
+            $this->addTokens($sid, (int) ($spec['tokens'] ?? 0));
+        }
+        echo json_encode($this->questionFields($sid)) . "\n";
+    }
+
+    /** A quota of 0 participants who answer this yes/no question with yes. */
+    private function addFullQuota($sid, $code, array $languages)
+    {
+        $quota = new Quota();
+        $quota->setAttributes(array('sid' => $sid, 'name' => 'Full', 'qlimit' => 0, 'action' => Quota::TERMINATE_VISIBLE_QUOTA_QUESTIONS, 'active' => 1, 'autoload_url' => 0), false);
+        $this->saveModel($quota);
+        foreach ($languages as $language) {
+            $texts = new QuotaLanguageSetting();
+            $texts->setAttributes(array('quotals_quota_id' => $quota->id, 'quotals_language' => $language, 'quotals_name' => 'Full', 'quotals_message' => 'The quota is full.', 'quotals_url' => '', 'quotals_urldescrip' => ''), false);
+            $this->saveModel($texts);
+        }
+        $member = new QuotaMember();
+        $member->setAttributes(array('sid' => $sid, 'qid' => Question::model()->findByAttributes(array('sid' => $sid, 'title' => $code))->qid, 'quota_id' => $quota->id, 'code' => 'Y'), false);
+        $this->saveModel($member);
+    }
+
+    /** Access codes code1, code2, ... */
+    private function addTokens($sid, $count)
+    {
+        if ($count < 1) {
+            return;
+        }
+        Token::createTable($sid);
+        for ($number = 1; $number <= $count; $number++) {
+            $token = Token::create($sid);
+            $token->token = 'code' . $number;
+            $this->saveModel($token);
         }
     }
 
@@ -200,8 +266,12 @@ class TestFixtureCommand extends CConsoleCommand
         echo "MediaRecordingQuestion activated\n";
     }
 
-    public function actionActivate($sid)
+    /** Activate a survey; $firstId makes LimeSurvey count its responses from there. */
+    public function actionActivate($sid, $firstId = 0)
     {
+        if ((int) $firstId > 0) {
+            Survey::model()->updateByPk((int) $sid, array('autonumber_start' => (int) $firstId));
+        }
         echo json_encode((new SurveyActivator(Survey::model()->findByPk($sid)))->activate()) . "\n";
     }
 

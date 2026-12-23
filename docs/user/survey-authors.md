@@ -81,6 +81,11 @@ a take. Continuing with an unsaved take shows "Please save or discard your
 recording before continuing." LimeSurvey's own mandatory message disappears
 once a recording is saved.
 
+A take that was not saved is lost when the page is reloaded or closed; the
+browser asks before that. The recorder then shows "Your last recording was not
+saved. Please record again." and starts from the beginning. A recording that
+was saved before stays.
+
 ### Sound warnings
 
 - During recording, "We cannot hear anything ..." appears after five seconds
@@ -122,6 +127,14 @@ it with LimeSurvey's own features, for example piping earlier answers into
 the task or drawing it from a pool by equation. The task is still contained
 in the page source: it keeps people from preparing, not a program that reads
 the page.
+
+## Conditions On Recordings
+
+Other questions can depend on a recording. The condition
+`!is_empty(VOICE)` (with the code of the recording question) is true as soon as
+a recording is saved and false again after it is deleted, also for questions on
+the same page. If a condition hides a recording question while somebody
+records, the recording stops and the microphone and camera are switched off.
 
 ## Technical Check
 
@@ -201,6 +214,15 @@ read from the upload service, the notice says so instead of showing a number.
 When a respondent records again, only the take in the submitted answer is
 kept; the replaced takes are deleted when the response is submitted.
 
+Recordings without a submitted response are deleted too, usually after two
+days: from respondents who left the survey, chose "Exit and clear survey" or
+met a full quota, and from responses you deleted. Unfinished responses that
+can still be continued ("Resume later" or an access code) keep theirs.
+
+**Before you delete a survey,** delete its recordings on the Recordings page.
+Afterwards that page is gone, and the files stay on the server until the
+retention period ends.
+
 ## Accessing Recordings
 
 The **Recordings** page of a survey can be reached in three ways:
@@ -215,8 +237,8 @@ The **Recordings** page of a survey can be reached in three ways:
   `https://survey.example.org/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=123456`
   (with your server and survey ID).
 
- You need permission to read the survey's responses; ask the
-survey owner or the LimeSurvey administrator if the entry is missing. The page works like the
+You need permission to read the survey's responses; ask the survey owner or
+the LimeSurvey administrator if the entry is missing. The page works like the
 Responses page:
 
 - the breadcrumb reads *Responses and statistics / Recordings*, and
@@ -224,9 +246,11 @@ Responses page:
 - one line on top states when recordings are deleted automatically, next to
   **Download all recordings as ZIP**;
 - the table shows response ID, question, upload time, size, duration and
-  the deletion date; the headers of the two dates name their time zone (UTC
-  unless the administrator set another one) (highlighted with seven days or fewer left); the info icon next to the question shows what the devices delivered
-  (resolution, sample rate, processing), `recordings.csv` has it in full;
+  the deletion date (highlighted with seven days or fewer left); the headers
+  of the two dates name their time zone (UTC unless the administrator set
+  another one); the info icon next to the question shows what the devices
+  delivered (resolution, sample rate, processing), `recordings.csv` has it in
+  full;
 - the row under the column headers filters by response ID and question;
   click a column header to sort (response ID, question, upload time, size,
   duration);
@@ -253,13 +277,13 @@ Downloaded files are named `<responseId>_<questionCode>.<ext>`, for example
 `42_interview.webm`: the LimeSurvey response ID that holds the recording and
 the code of the recording question. A recording without a saved answer is
 named `no-response_<questionCode>_<id>.<ext>`, where `<id>` is the random part
-of its reference. You can also download after the survey was deactivated; do so
-before it is activated again, because LimeSurvey then counts response IDs from
-1 again and the earlier recordings are named `no-response_...`. The same holds
-for a pilot: download or delete the pilot recordings before you activate the
-survey for the main study. To match recordings to a panel or participant ID, keep that
-ID in the survey (for example through the survey's panel integration) and join
-on the response ID in the LimeSurvey export.
+of its reference. You can also download after the survey was deactivated, and
+after it was activated again: recordings of a pilot then stay in the list
+beside those of the main study, with the response IDs of LimeSurvey's archived
+responses. To keep them apart, download or delete the pilot recordings before
+you activate the survey for the main study. To match recordings to a panel or
+participant ID, keep that ID in the survey (for example through the survey's
+panel integration) and join on the response ID in the LimeSurvey export.
 
 The ZIP also contains `recordings.csv` with one row per file: the file name,
 the reference stored as the answer (`rec_s1_...`), the response ID, the
@@ -275,8 +299,9 @@ reference stays in LimeSurvey after the file is gone.
 
 ## Before Launching A Study
 
-A broad test on different devices is still pending: Safari on iPhone, iPad
-and Mac and Chrome on Android have not been tested on real devices yet.
+A broad test on different devices is still pending: version 2.2.0 was tried
+by hand on one iPhone (Safari); iPad, Mac and Chrome on Android have not been
+tested on real devices yet.
 Run a pretest before every field start. Create a small test response on every
 device type your respondents use:
 

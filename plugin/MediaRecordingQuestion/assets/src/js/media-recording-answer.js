@@ -215,6 +215,11 @@
     field.value = fileReference;
     field.dispatchEvent(new Event("input", { bubbles: true }));
     field.dispatchEvent(new Event("change", { bubbles: true }));
+    // LimeSurvey re-evaluates conditions on the page ("show this question only
+    // when REC1 is answered") for visible text inputs only, so tell it.
+    if (typeof window.checkconditions === "function") {
+      window.checkconditions(fileReference, field.name, "text", "keyup");
+    }
   };
 
   proto.clearStoredFileReference = function () {
