@@ -331,11 +331,9 @@ gelöscht ist.
 
 ## Vor dem Start einer Studie
 
-Ein breiter Test auf verschiedenen Endgeräten steht noch aus: Version 2.2.0
-wurde auf einem iPhone (Safari) von Hand ausprobiert, iPad, Mac und Chrome auf
-Android sind noch nicht auf echten Geräten getestet. Machen Sie vor jedem
-Feldstart einen Pretest. Legen Sie auf jedem Gerätetyp, den Ihre Teilnehmenden
-nutzen, eine kleine Testantwort an:
+Handys, Tablets und Browser gehen mit Aufnahmen unterschiedlich um. Machen Sie
+deshalb vor jedem Feldstart einen Pretest und legen Sie auf jedem Gerätetyp,
+den Ihre Teilnehmenden nutzen, eine kleine Testantwort an:
 
 | Gerät | Technik-Check bestanden | Aufnahme gespeichert | Pegelbalken bewegt sich |
 | --- | --- | --- | --- |

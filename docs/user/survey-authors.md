@@ -299,11 +299,9 @@ reference stays in LimeSurvey after the file is gone.
 
 ## Before Launching A Study
 
-A broad test on different devices is still pending: version 2.2.0 was tried
-by hand on one iPhone (Safari); iPad, Mac and Chrome on Android have not been
-tested on real devices yet.
-Run a pretest before every field start. Create a small test response on every
-device type your respondents use:
+Phones, tablets and browsers handle recording differently, so run a pretest
+before every field start. Create a small test response on every device type
+your respondents use:
 
 | Device | Technical check passes | Recording saved | Level bar moves |
 | --- | --- | --- | --- |

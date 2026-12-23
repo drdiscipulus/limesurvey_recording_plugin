@@ -3,10 +3,10 @@
 This guide installs the system on a server where LimeSurvey runs under Apache
 or nginx with PHP.
 
-> **Status:** this setup is documented and its example files were checked
-> (the Apache configuration for syntax), but the project's own tests run with
-> Docker. It should work as described; it has not yet been run end to end on
-> a real server. Test it on a staging server first and report problems.
+> **Note:** we run the system with Docker, and so do its tests. This guide and
+> its example files are complete and the Apache configuration was checked for
+> syntax, but we do not use this setup ourselves. Try it on a staging server
+> first and report problems.
 
 The example files are in
 [`deploy/without-docker/`](../../deploy/without-docker/); every variable is
@@ -26,7 +26,7 @@ systemd / cron   ──> cleanup.php (retention), mediarecording orphans
 
 | Component | Needs |
 | --- | --- |
-| LimeSurvey | 7 (tested with 7.12.1), PHP 8.2 or newer with the `curl` extension |
+| LimeSurvey | 7 (tested versions: [Compatibility](compatibility.md)), PHP 8.2 or newer with the `curl` extension |
 | Upload service | PHP 8.2 or newer (CLI and web); `proc_open` and `disk_free_space` must not be in `disable_functions`; `ffmpeg` and `ffprobe` |
 | Web server | Apache 2.4 (mod_php or php-fpm) or nginx with php-fpm |
 | Survey host | HTTPS with a valid certificate (browsers record only in a secure context) |

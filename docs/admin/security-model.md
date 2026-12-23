@@ -36,7 +36,7 @@ upload service server to server and relays them.
 | Role | What they can do | Controlled by |
 | --- | --- | --- |
 | Respondent | Record, upload, replace and delete their own current recording while the survey page is open. Never sees other recordings, never gets a media URL. | The upload grant in their survey page and the signed reference of their answer. |
-| Survey author | Mark Short free text questions as recording questions, choose quality and technical check. Sees the retention period. Does **not** get access to recordings through this role. | LimeSurvey survey content permissions. |
+| Survey author | Add recording questions, choose quality and technical check. Sees the retention period. Does **not** get access to recordings through this role. | LimeSurvey survey content permissions. |
 | Researcher | Open the survey's Recordings page: list, download, ZIP (*Responses: read*); delete recordings (*Responses: delete*). | LimeSurvey survey permissions, checked by the plugin on every request. Survey owners and superadministrators have them anyway. |
 | Administrator | Holds the signing secret, the servers and the storage volume. Can read and delete every recording. | Server access; not limited by the project. |
 

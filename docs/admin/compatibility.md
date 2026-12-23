@@ -2,14 +2,14 @@
 
 Versions for release 2.2.2. "CI" means the GitHub Actions workflow
 (`.github/workflows/ci.yml`) runs on every change; "integration test" means
-the run of `scripts/test-integration.ps1` against a real LimeSurvey stack
-before the release (see [Testing](../developer/testing.md#integration-tests)).
+`scripts/test-integration.ps1`, which runs against a real LimeSurvey stack
+(see [Testing](../developer/testing.md#integration-tests)).
 
 ## Server Side
 
 | Component | Supported | Tested |
 | --- | --- | --- |
-| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. 7.13.0: the full integration test passed on `martialblog/limesurvey:7.13.0-261130-apache` (2026-12-16, `-LimeSurveyImage`). 7.14.0 (`7.14.0-261208-apache`): CI runs the integration tests on 7.12.1 and 7.14.0 with every change. 7.9.1 (`7.9.1-261102-apache`): the integration test passed on 2026-12-23 with the media check switched off, without the new editor, see [LimeSurvey Editors](#limesurvey-editors). |
+| LimeSurvey Community Edition | 7.x | 7.12.1 and 7.14.0: integration test in CI (`martialblog/limesurvey:7.12.1-261125-apache`, also used by the production example and the dev stacks, and `7.14.0-261208-apache`). 7.13.0 and 7.9.1: integration test run once by hand (`7.13.0-261130-apache` with version 2.2.0; `7.9.1-261102-apache` with version 2.2.1, without the media check and the new editor, see [LimeSurvey Editors](#limesurvey-editors)). |
 | PHP for the plugin (LimeSurvey's PHP) | 8.2 or newer, with `curl` | unit tests in CI on PHP 8.2 and 8.5; integration test on PHP 8.4 (LimeSurvey image) |
 | PHP for the upload service, Docker | 8.5 (`php:8.5-apache`, Debian 13) | CI: unit tests, HTTP API tests and image build |
 | PHP for the upload service, without Docker | 8.2 or newer | not tested in CI |
@@ -19,8 +19,9 @@ before the release (see [Testing](../developer/testing.md#integration-tests)).
 | Reverse proxy | Traefik (Docker examples); Apache 2.4 or nginx (examples without Docker) | the integration tests upload through Traefik 3.7 with the labels of the Docker example; the examples without Docker are not tested in CI |
 
 LimeSurvey 6 is not supported by 2.x. The last release for LimeSurvey 6 was
-1.2.0; the 1.x releases are not published in this repository. Other LimeSurvey 7 releases are listed here only after the integration
-tests pass on them; how to move to a newer LimeSurvey is described in
+1.2.0; the 1.x releases are not published in this repository. Other
+LimeSurvey 7 releases are listed here only after the integration tests pass on
+them; how to move to a newer LimeSurvey is described in
 [Updating](upgrade.md#updating-limesurvey).
 
 Without Docker, run the upload service's own tests with the server's PHP
@@ -69,30 +70,21 @@ recording still works and the sound checks are skipped.
 | --- | --- | --- |
 | Chrome (desktop) | Playwright Chromium in CI | check before each study |
 | Edge, Firefox (desktop) | optional local run (`MRQ_CROSS_BROWSER=1`) | check before each study |
-| Safari (macOS, iOS) | optional local WebKit run; WebKit on Windows is not Safari | check on a real iPhone before each study |
-| Chrome (Android) | none | check on a real phone before each study |
+| Safari (macOS, iOS) | optional local WebKit run; WebKit on Windows is not Safari | recorder tried by hand on an iPhone with version 2.2.0, not on iPad or Mac; check on a real iPhone before each study |
+| Chrome (Android) | none | not tried yet; check on a real phone before each study |
 
 iOS Safari may declare one recording format and write another. The upload
 service stores the format it detects in the file, so these uploads succeed.
 
 ## Reference Deployment
 
-What the system has been run on so far, as a guide to sizing, not as a
-requirement:
+What we run ourselves, as a guide to sizing, not as a requirement:
 
 - **Setup.** A Docker stack with LimeSurvey, the upload service and Traefik
   on a virtual machine at our institute: 3 CPU cores, 4 GB RAM, 60 GB disk,
   Ubuntu.
-- **Use.** About 20 to 30 survey authors use this LimeSurvey instance; their
-  surveys typically have one to three recording questions. At this level the
-  system works well.
-- **Versions.** The previous version (1.x) runs there in production with
-  ongoing studies. Version 2.2.2 is tested in Docker against LimeSurvey 7.9.1 to 7.14.0
-  (see [Testing](../developer/testing.md#integration-tests)); the switch to
-  2.x on that machine is still to come.
-- **Access to recordings.** Researchers open the recordings directly in
-  LimeSurvey, on the survey's Recordings page, with their LimeSurvey
-  permissions. No extra tool, account or file share is needed.
+- **Use.** About 20 to 30 survey authors; their surveys typically have one to
+  three recording questions.
 
 The integration tests let 500 participants with eight short videos each work at
 the same time (4,000 uploads in about two minutes on a computer with 4 CPU
@@ -105,14 +97,13 @@ retention period, and test under the expected load first.
 
 ## Known Limitations
 
-- **Devices.** A broad test on different devices is still pending. Version
-  2.2.0 was tried by hand on one iPhone (Safari); iPad, Safari on macOS and
-  Chrome on Android have not been tested on real devices, and the automated
-  tests run Chromium on a desktop. Run a pretest
-  with the devices of your target group before every field start (see the
+- **Devices.** Phones, tablets and browsers handle recording differently, and
+  the automated tests run Chromium on a desktop. What has been tried on real
+  devices is listed under [Browsers](#browsers). Run a pretest with the
+  devices of your target group before every field start (see the
   [Device Matrix](../developer/testing.md#device-matrix)).
-- **Installation without Docker.** The [guide](installation-manual.md) and its
-  example files are complete and the Apache configuration was checked for
-  syntax, but the project's own test setup is Docker. The setup without
-  Docker has not been run end to end on a real server.
+- **Installation without Docker.** We run the system with Docker, and so do
+  its tests. The [guide](installation-manual.md) and its example files are
+  complete and the Apache configuration was checked for syntax, but we do not
+  use this setup ourselves. Try it on a staging server first.
 - **New editor.** See [LimeSurvey Editors](#limesurvey-editors).

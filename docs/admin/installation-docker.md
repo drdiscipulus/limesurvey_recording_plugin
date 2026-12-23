@@ -181,7 +181,7 @@ Also check your existing stack:
   client IP. A lecture hall or lab often shares one address: raise
   `MEDIA_RECORDING_RATE_LIMIT_AVERAGE` and `MEDIA_RECORDING_RATE_LIMIT_BURST`
   if more than 100 respondents save a recording at the same moment. An
-  environment file from version 2.2 or older still contains 30 and 10; change
+  environment file from version 2.2.0 or older still contains 30 and 10; change
   both.
 
 Continue with step 4, using:
