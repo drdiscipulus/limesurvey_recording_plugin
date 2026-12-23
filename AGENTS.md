@@ -61,8 +61,8 @@ integration script creates and removes its own disposable stack only.
 | Which questions record ("Record the answer" on Short free text, classic question types "Audio/Video recording") | `services/QuestionContextResolver.php`, `helpers/QuestionVariant.php`, `helpers/RecordingAttributes.php`, `question-themes/`, `services/QuestionThemeInstaller.php`, classic editor `assets/src/js/media-recording-admin.js` |
 | Upload grants and signed references | `services/SignedUploadGrant.php`, `services/SignedFileReference.php`; service `src/Security/` |
 | Quality presets and limits | plugin `helpers/QualityPresets.php`, service `src/Service/RecordingLimits.php` (must stay equal) |
-| Recordings page | `services/RecordingsController.php`, `RecordingsQuery.php`, `RecordingsPage.php`, `RecordingsClient.php` (+ `CurlTransport.php`), `assets/src/js/media-recording-recordings-page.js`; service `src/Admin/AdminApi.php` |
-| Disk pause and orphan cleanup | `services/StorageGuard.php`, `StorageIncidentMail.php`, `ParticipantAdmission.php`, `OrphanCleanup.php`, `OrphanReferences.php`; service `src/Service/StorageStatus.php` |
+| Recordings page | `services/RecordingsController.php`, `RecordingsQuery.php`, `RecordingsPage.php`, `RecordingsClient.php` (+ `CurlTransport.php`), `ResponseArchives.php` (deactivated surveys), `assets/src/js/media-recording-recordings-page.js`; service `src/Admin/AdminApi.php` |
+| Disk pause and orphan cleanup | `services/StorageGuard.php`, `StorageIncidentMail.php`, `ParticipantAdmission.php`, `OrphanCleanup.php`, `OrphanReferences.php`, `ResponseArchives.php`; service `src/Service/StorageStatus.php` |
 | Media check | service `src/Service/MediaProcessor.php` |
 | Recorder in the browser | `assets/src/js/media-recording-*.js` (load order in `services/AssetRegistry.php`) |
 | Touch safety of the buttons (fixed cells, arming, in-page confirmation) | `assets/src/js/media-recording-touch-safety.js`, `media-recording-state-rules.js` (which action goes where), `views/recorder-shell.html`; tests `tests/browser/touch-safety.spec.js` |

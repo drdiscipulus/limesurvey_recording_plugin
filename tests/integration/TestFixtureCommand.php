@@ -12,7 +12,8 @@ require_once dirname(__DIR__) . '/support/LimeSurveyFixtures.php';
  *   YII_CONSOLE_COMMANDS=/workspace/tests/integration php application/commands/console.php testfixture <action>
  *
  * Surveys: 700001 baseline (no recording), 700002 recording questions
- * (audio, video), 700003+ one empty survey per new-editor run.
+ * (audio, video), 700003+ one empty survey per new-editor run, 690001 one
+ * audio question for the test that deactivates its survey.
  */
 class TestFixtureCommand extends CConsoleCommand
 {
@@ -21,6 +22,14 @@ class TestFixtureCommand extends CConsoleCommand
     public const BASELINE_SURVEY = 700001;
     public const RECORDING_SURVEY = 700002;
     public const FIRST_ATTRIBUTE_SURVEY = 700003;
+    public const RUNS_SURVEY = 690001;
+
+    /** Seed kinds: survey ID and the "Record the answer" value of each page's question ('' = plain text). */
+    private const SEEDS = array(
+        'baseline' => array(self::BASELINE_SURVEY, array('')),
+        'recording' => array(self::RECORDING_SURVEY, array('', 'audio', 'video', '')),
+        'runs' => array(self::RUNS_SURVEY, array('', 'audio')),
+    );
 
     public function init()
     {
@@ -33,13 +42,13 @@ class TestFixtureCommand extends CConsoleCommand
         $this->bootLimeSurvey();
     }
 
-    /** Create and activate the baseline or the recording survey. */
+    /** Create and activate one of the surveys in SEEDS. */
     public function actionSeed($kind = 'baseline')
     {
-        if (!in_array($kind, array('baseline', 'recording'), true)) {
+        if (!isset(self::SEEDS[$kind])) {
             throw new InvalidArgumentException('Unknown fixture');
         }
-        $sid = $kind === 'baseline' ? self::BASELINE_SURVEY : self::RECORDING_SURVEY;
+        list($sid, $recordings) = self::SEEDS[$kind];
         $empty = Survey::model()->findByPk($sid);
         if ($empty && $empty->active === 'N' && QuestionGroup::model()->countByAttributes(array('sid' => $sid)) === 0) {
             $empty->delete(); // Recover only a fixture interrupted before question creation.
@@ -48,8 +57,7 @@ class TestFixtureCommand extends CConsoleCommand
             throw new RuntimeException('Fixture already exists; use a clean test database.');
         }
         $this->createSurvey($sid, array('en' => 'Compatibility ' . $kind));
-        // One question per page: a text question, then (recording survey) audio, video and another text question.
-        $recordings = $kind === 'baseline' ? array('') : array('', 'audio', 'video', '');
+        // One question per page.
         $questions = array();
         foreach ($recordings as $index => $recording) {
             $group = $this->addGroup($sid, $index, array('en' => 'Page ' . ($index + 1)));
@@ -103,6 +111,25 @@ class TestFixtureCommand extends CConsoleCommand
     public function actionActivate($sid)
     {
         echo json_encode((new SurveyActivator(Survey::model()->findByPk($sid)))->activate()) . "\n";
+    }
+
+    /** Submitted responses, one per recording; $pattern gives the references for 1..$count. */
+    public function actionSubmitRecordings($sid, $code, $pattern, $count)
+    {
+        $table = Survey::model()->findByPk((int) $sid)->responsesTableName;
+        $field = $this->questionFields((int) $sid)[$code]['field'];
+        $db = Yii::app()->db;
+        $now = date('Y-m-d H:i:s');
+        $ids = array();
+        for ($number = 1; $number <= (int) $count; $number++) {
+            $db->createCommand()->insert($table, array(
+                'startdate' => $now, 'datestamp' => $now, 'submitdate' => $now,
+                'lastpage' => 2, 'startlanguage' => 'en', 'seed' => (string) $number,
+                $field => sprintf($pattern, $number),
+            ));
+            $ids[] = (int) $db->getLastInsertID();
+        }
+        echo json_encode(array('ids' => $ids)) . "\n";
     }
 
     /**

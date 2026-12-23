@@ -13,10 +13,12 @@ assert(/^http:\/\/localhost:[0-9]+$/.test(base), 'Integration tests are localhos
 const uploadUrl = process.env.MRQ_UPLOAD_URL || 'http://127.0.0.1:8188';
 const adminPassword = process.env.LIMESURVEY_ADMIN_PASSWORD || 'ls7-local-admin';
 
-// Surveys of TestFixtureCommand: without recording questions, and with an
-// audio and a video recording question.
+// Surveys of TestFixtureCommand: without recording questions, with an audio
+// and a video recording question, and with one audio question for the test
+// that deactivates its survey.
 const BASELINE_SURVEY = 700001;
 const RECORDING_SURVEY = 700002;
+const RUNS_SURVEY = 690001;
 
 function composeArgs() {
   const args = JSON.parse(process.env.MRQ_TEST_COMPOSE_ARGS || '[]');
@@ -47,7 +49,7 @@ function limesurveyConsole(commandDirectory, command, args) {
 /** An action of tests/integration/TestFixtureCommand.php; its output is JSON. */
 const fixture = (...args) => JSON.parse(limesurveyConsole('/workspace/tests/integration', 'testfixture', args));
 
-/** The plugin's own console command (convert, presets, orphans). */
+/** The plugin's own console command (orphans). */
 const mediarecording = (...args) => limesurveyConsole('/var/www/html/upload/plugins/MediaRecordingQuestion/commands', 'mediarecording', args);
 
 /** Stored metadata of a recording, read inside the upload-service container. */
@@ -83,6 +85,6 @@ async function clickAction(page, action) {
 }
 
 module.exports = {
-  base, uploadUrl, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY,
+  base, uploadUrl, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY, RUNS_SURVEY,
   docker, fixture, mediarecording, recordingMetadata, login, clickAction,
 };

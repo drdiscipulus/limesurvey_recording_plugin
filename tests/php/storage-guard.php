@@ -105,6 +105,16 @@ $orphans = MediaRecordingQuestion_OrphanCleanup::select(array(
     $recording('rec_nodate_aaaaaaaa', 7, ''),
 ), array('rec_submitted_aaaaa' => true), array(7, 8), time() - 48 * 3600);
 assertSameValue(array('rec_orphan_aaaaaaaa'), array_column($orphans, 'file_reference'), 'Only old, active, unreferenced recordings of known questions are orphans.');
+
+// Archived response tables: the names LimeSurvey 7 gives them, this survey only, newest first.
+assertSameValue(
+    array('lime_old_responses_12_20261224090000', 'lime_old_responses_12_20260101080000'),
+    MediaRecordingQuestion_ResponseArchives::select(array(
+        'lime_responses_12', 'lime_old_responses_12_20260101080000', 'lime_old_responses_123_20260101080000',
+        'lime_old_timings_12_20260101080000', 'other_old_responses_12_20260101080000', 'lime_old_responses_12_20261224090000',
+    ), 'lime_', 12),
+    'Archives of one survey, newest first.'
+);
 putenv('MEDIA_RECORDING_ORPHAN_HOURS');
 assertSameValue(48, MediaRecordingQuestion_OrphanCleanup::configuredHours(), 'Orphans go after 48 hours by default.');
 putenv('MEDIA_RECORDING_ORPHAN_HOURS=0');

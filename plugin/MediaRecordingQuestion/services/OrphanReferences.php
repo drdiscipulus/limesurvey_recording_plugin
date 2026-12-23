@@ -16,7 +16,8 @@ class MediaRecordingQuestion_OrphanReferences
      */
     public static function answerColumns($survey)
     {
-        $table = Yii::app()->db->schema->getTable($survey->responsesTableName);
+        // Read afresh: LimeSurvey may cache the columns of an earlier activation.
+        $table = Yii::app()->db->schema->getTable($survey->responsesTableName, true);
         if ($table === null) {
             return array();
         }
@@ -81,10 +82,8 @@ class MediaRecordingQuestion_OrphanReferences
         }
 
         // Responses of earlier activations: their question columns may differ, so read every column.
-        foreach ($db->schema->getTableNames() as $name) {
-            if (preg_match('/old_survey_' . (int) $survey->sid . '_\d+$/', $name) === 1) {
-                $collect($db->createCommand()->select('*')->from($name)->queryAll());
-            }
+        foreach (MediaRecordingQuestion_ResponseArchives::tables($survey->sid) as $archive) {
+            $collect($db->createCommand()->select('*')->from($archive)->queryAll());
         }
 
         return $kept;

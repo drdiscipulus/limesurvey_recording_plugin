@@ -5,6 +5,27 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
+## 2.2.1 - 2026-12-23
+
+Update from 2.x soon: the first two fixes affect every survey with many
+recordings and every survey that is activated a second time.
+
+### Fixed
+
+- Surveys with more than roughly 80 recordings: the Recordings page showed
+  `SERVICE_ERROR`, "Download all recordings as ZIP" failed and
+  `mediarecording orphans` skipped the survey, because the plugin cut the
+  upload service's list after 64 KB (GitHub issue #6).
+- `mediarecording orphans --apply` deleted recordings of submitted responses
+  after a survey had been deactivated and activated again: it looked for the
+  archived responses under the table name of LimeSurvey 6 (`old_survey_*`)
+  instead of `old_responses_*`. If this job ran on such a survey with 2.0.0
+  to 2.2.0, check the recordings of its earlier runs; the upload service's
+  log lists every deletion.
+- The Recordings page, single downloads and the ZIP now name the recordings
+  of a deactivated survey by response ID. Before, every file was called
+  `no-response_...` as soon as the survey was deactivated.
+
 ## 2.2.0 - 2026-12-16
 
 ### Added

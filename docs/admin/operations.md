@@ -121,8 +121,8 @@ holds its reference: a submitted response, an unfinished response saved with
 "Resume later", an unfinished response with an access code (the participant
 can come back with it), an unfinished response changed within the waiting
 time (date stamps on), or an archived response table of the survey
-(`old_survey_*`). Only active surveys
-are checked; recordings of questions that no longer exist are kept. Deleting
+(`old_responses_<survey ID>_*`, which LimeSurvey creates when a survey is
+deactivated). Only active surveys are checked; recordings of questions that no longer exist are kept. Deleting
 a response in LimeSurvey therefore also removes its recordings after the
 waiting time. Choose a longer waiting time when participants may take longer
 than two days to finish (`--sid=123456` limits the command to one survey).
@@ -176,7 +176,8 @@ Downloads are named `<response ID>_<question code>.<ext>`; recordings without
 a submitted response `no-response_<question code>_<reference>.<ext>`. The
 upload service stores files neutrally (`<survey ID>/<question ID>/<reference>.<ext>`)
 and does not know response IDs, so the plugin looks them up in LimeSurvey and
-passes them with every download. ZIPs contain `recordings.csv` with file
+passes them with every download. For a deactivated survey it reads them from
+the newest archived response table that refers to any of the recordings. ZIPs contain `recordings.csv` with file
 name, reference, response ID and the recording details.
 
 LimeSurvey fetches the data from the upload service server to server with a

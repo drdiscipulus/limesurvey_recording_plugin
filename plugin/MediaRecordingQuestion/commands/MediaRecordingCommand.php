@@ -11,7 +11,8 @@
  * MEDIA_RECORDING_ORPHAN_HOURS, 48); see services/OrphanCleanup.php and
  * services/OrphanReferences.php. Meant for a daily cron job:
  *
- *   YII_CONSOLE_COMMANDS=/var/www/html/upload/plugins/MediaRecordingQuestion/commands  *     php application/commands/console.php mediarecording orphans --apply
+ *   YII_CONSOLE_COMMANDS=/var/www/html/upload/plugins/MediaRecordingQuestion/commands \
+ *     php application/commands/console.php mediarecording orphans --apply
  */
 class MediaRecordingCommand extends CConsoleCommand
 {
@@ -113,6 +114,7 @@ class MediaRecordingCommand extends CConsoleCommand
             'services/CurlTransport.php',
             'services/RecordingsClient.php',
             'services/OrphanCleanup.php',
+            'services/ResponseArchives.php',
             'services/OrphanReferences.php',
         ) as $file) {
             require_once dirname(__DIR__) . '/' . $file;

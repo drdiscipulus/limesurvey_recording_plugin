@@ -16,8 +16,6 @@ class MediaRecordingQuestion_Retention
         return MediaRecordingQuestion_ServiceHealth::retentionDays(MediaRecordingQuestion_ServiceHealth::payload($configuration));
     }
 
-
-
     /**
      * Caption of "Record the answer" with the period: LimeSurvey's new editor
      * shows captions but no help texts, so the period must be in the caption.
