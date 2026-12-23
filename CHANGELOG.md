@@ -53,6 +53,10 @@ limit in your environment file (`MEDIA_RECORDING_RATE_LIMIT_AVERAGE=300`,
   so a ZIP could be broken without notice. The ZIP now announces its exact
   size, browsers report an incomplete download, and long downloads no longer
   end at PHP's time limit.
+- Upload service: when several hundred respondents saved at the same moment,
+  some uploads could be cut off and had to be saved again. They now wait for
+  their turn, and a rush of uploads is through several times faster. The
+  upload service image has to be rebuilt for this (part of every update).
 - Recordings uploaded or deleted while the Recordings page or the orphan
   cleanup reads a long list no longer make it skip or repeat other recordings.
 - Recorder: an upload without any answer now ends with an error and **Save**

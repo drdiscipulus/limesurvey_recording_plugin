@@ -62,6 +62,12 @@ every proxy in front of it. The examples use `upload_max_filesize = 195M`,
 Traefik's `maxRequestBodyBytes=209715200`. `/health` warns (`warnings`) when
 PHP would refuse a preset's ceiling; proxy limits are invisible to it.
 
+When many respondents save at the same moment, uploads wait in Apache's queue
+until a worker is free. The image raises the queue to 4096 connections
+(`apache.conf`), because uploads beyond Apache's default of 511 were cut off.
+Without Docker, set `ListenBacklog 4096` in Apache's main configuration (not
+in a virtual host) if you expect several hundred respondents at once.
+
 ## Recording Limits
 
 Authors pick a quality preset per question (Standard or High) and a maximum

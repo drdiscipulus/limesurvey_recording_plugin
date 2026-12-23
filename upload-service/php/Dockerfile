@@ -22,6 +22,7 @@ RUN set -eux; \
 
 COPY . /var/www/html/
 COPY php.ini /usr/local/etc/php/conf.d/media-recording-upload.ini
+COPY apache.conf /etc/apache2/conf-enabled/media-recording-upload.conf
 
 RUN mkdir -p /var/www/html/var/recordings /var/www/html/var/state; \
     chown -R www-data:www-data /var/www/html/var

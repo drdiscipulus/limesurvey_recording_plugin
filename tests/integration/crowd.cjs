@@ -4,13 +4,14 @@
 // 500 participants work through eight video questions at the same time, some of
 // them re-record a take, and some send an upload twice because the answer got
 // lost. Afterwards every submitted answer has exactly its own recording, on
-// the Recordings page and in the ZIP, and nothing is left over.
+// the Recordings page and in the ZIP, and nothing is left over. At the end 800
+// recordings are saved at the very same moment.
 const { chromium } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const support = require('./support.cjs');
 const { Respondent } = require('./respondent.cjs');
 
-const { fixture, mediarecording } = support;
+const { docker, fixture, mediarecording } = support;
 const SID = support.CROWD_SURVEY;
 /** Participants at the same time, one round after the other in the same survey. */
 const ROUNDS = (process.env.MRQ_TEST_PARTICIPANTS || '100,500').split(',').map(Number);
@@ -43,6 +44,25 @@ async function timed(label, step) {
   const result = await step();
   console.log(`${label}: ${((Date.now() - started) / 1000).toFixed(1)} s`);
   return result;
+}
+
+/** Connections the upload service's kernel dropped because Apache's queue was full. */
+function droppedConnections() {
+  const [names, values] = docker(['exec', '-T', 'upload-service', 'grep', '^TcpExt:', '/proc/net/netstat'])
+    .split('\n').map(line => line.trim().split(/\s+/));
+  return Number(values[names.indexOf('ListenOverflows')]);
+}
+
+/** A lecture hall reaches the end of the task together: no save may be cut off. */
+async function saveAtTheSameMoment() {
+  const [participants, uploadsEach] = [100, 8];
+  const respondents = await Promise.all(Array.from({length: participants}, () => new Respondent(SID).open()));
+  const before = droppedConnections();
+  await timed(`${participants * uploadsEach} uploads at the same moment`, () => Promise.all(respondents.flatMap(respondent => {
+    const [recorder] = respondent.recorders();
+    return Array.from({length: uploadsEach}, () => respondent.record(recorder));
+  })));
+  assert.equal(droppedConnections() - before, 0, 'every connection found a place in the queue');
 }
 
 (async () => {
@@ -84,6 +104,7 @@ async function timed(label, step) {
   support.backdateRecordings(SID, 5);
   const orphans = await timed('Orphan cleanup', () => mediarecording('orphans', `--sid=${SID}`));
   assert.match(orphans, /^0 orphaned recordings/m, 'replaced takes went with the submission');
+  await saveAtTheSameMoment();
   console.log('Crowd passed');
 })().catch(error => {
   console.error(error);
