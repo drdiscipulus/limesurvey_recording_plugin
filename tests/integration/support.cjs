@@ -14,11 +14,14 @@ const uploadUrl = process.env.MRQ_UPLOAD_URL || 'http://127.0.0.1:8188';
 const adminPassword = process.env.LIMESURVEY_ADMIN_PASSWORD || 'ls7-local-admin';
 
 // Surveys of TestFixtureCommand: without recording questions, with an audio
-// and a video recording question, and with one audio question for the test
-// that deactivates its survey.
+// and a video recording question, with one audio question for the test that
+// deactivates its survey, with eight video questions for the crowd, and with
+// one question per quality preset.
 const BASELINE_SURVEY = 700001;
 const RECORDING_SURVEY = 700002;
 const RUNS_SURVEY = 690001;
+const CROWD_SURVEY = 690002;
+const SIZES_SURVEY = 690003;
 
 function composeArgs() {
   const args = JSON.parse(process.env.MRQ_TEST_COMPOSE_ARGS || '[]');
@@ -55,6 +58,51 @@ const mediarecording = (...args) => limesurveyConsole('/var/www/html/upload/plug
 /** Stored metadata of a recording, read inside the upload-service container. */
 const recordingMetadata = reference => JSON.parse(docker(['exec', '-T', 'upload-service', 'cat', `/recording-state/metadata/${reference}.json`]));
 
+/** Set the upload time of every recording of a survey back by some days. */
+function backdateRecordings(sid, days) {
+  docker(['exec', '-T', '-u', 'www-data', 'upload-service', 'php', '-r', `
+    foreach (glob("/recording-state/metadata/*.json") as $file) {
+      $metadata = json_decode(file_get_contents($file), true);
+      if ($metadata["survey_id"] === "${sid}") {
+        $metadata["created_at"] = gmdate("c", time() - ${days} * 86400);
+        file_put_contents($file, json_encode($metadata));
+      }
+    }`]);
+}
+
+/** URL of a survey's Recordings page; query is appended ("&per_page=500"). */
+const recordingsUrl = (sid, query = '') => `${base}/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=${sid}${query}`;
+
+/** One page of up to 500 recordings as data: reference => response ID as shown ('–' without one). */
+async function listedRecordings(admin, sid, query = '') {
+  await admin.page.goto(recordingsUrl(sid, `&per_page=500${query}`));
+  assert.equal(await admin.page.locator('[data-mrq-recordings-error]').count(), 0, `survey ${sid}: the list loads`);
+  return Object.fromEntries(await admin.page.locator('[data-mrq-recording]').evaluateAll(rows => rows.map(row => [
+    row.getAttribute('data-mrq-recording'), row.querySelector('td:nth-child(2)').textContent.trim(),
+  ])));
+}
+
+/** The ZIP of all recordings, read with PHP's own zip extension: file name => SHA-256. */
+async function archiveHashes(admin, sid) {
+  const archive = await admin.context.request.get(`${base}/index.php/admin/pluginhelper?sa=ajax&plugin=MediaRecordingQuestion&method=recordingsArchive&surveyId=${sid}`, {timeout: 120000});
+  assert.equal(archive.status(), 200, 'ZIP of all recordings');
+  const script = '$f=tempnam(sys_get_temp_dir(),"z");copy("php://stdin",$f);$z=new ZipArchive;'
+    + 'if($z->open($f,ZipArchive::CHECKCONS)!==true){exit(1);}$o=[];for($i=0;$i<$z->numFiles;$i++){'
+    + '$h=hash_init("sha256");hash_update_stream($h,$z->getStreamIndex($i));$o[$z->getNameIndex($i)]=hash_final($h);}unlink($f);echo json_encode($o);';
+  return JSON.parse(docker(['exec', '-T', 'limesurvey', 'php', '-r', script], {input: await archive.body()}));
+}
+
+/** File names in the ZIP of all recordings. */
+const archiveNames = async (admin, sid) => Object.keys(await archiveHashes(admin, sid));
+
+/** Deactivate a survey with LimeSurvey's own page, which archives its responses. */
+async function deactivate(admin, sid) {
+  const csrf = decodeURIComponent((await admin.context.cookies()).find(cookie => cookie.name === 'YII_CSRF_TOKEN')?.value || '');
+  const response = await admin.context.request.post(`${base}/index.php/surveyAdministration/deactivate?surveyid=${sid}`, {form: {YII_CSRF_TOKEN: csrf, ok: 'Y'}});
+  assert.equal(response.status(), 200, 'LimeSurvey deactivated the survey');
+  assert.match(await response.text(), new RegExp(`old_responses_${sid}_\\d+`), 'the responses are archived');
+}
+
 /**
  * Log in to LimeSurvey's admin interface in a new browser context.
  *
@@ -85,6 +133,7 @@ async function clickAction(page, action) {
 }
 
 module.exports = {
-  base, uploadUrl, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY, RUNS_SURVEY,
+  base, uploadUrl, adminPassword, BASELINE_SURVEY, RECORDING_SURVEY, RUNS_SURVEY, CROWD_SURVEY, SIZES_SURVEY,
   docker, fixture, mediarecording, recordingMetadata, login, clickAction,
+  backdateRecordings, recordingsUrl, listedRecordings, archiveHashes, archiveNames, deactivate,
 };

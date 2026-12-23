@@ -38,29 +38,17 @@ class MediaRecordingCommand extends CConsoleCommand
                 }
                 continue;
             }
-            $columns = MediaRecordingQuestion_OrphanReferences::answerColumns($survey);
-            if ($columns === array()) {
+            try {
+                $orphans = $this->orphansOf($survey, $client, $cutoff);
+            } catch (MediaRecordingQuestion_RecordingsException $exception) {
+                echo "Survey {$survey->sid}: the upload service refused the list (" . $exception->getErrorCode() . "); skipped.\n";
+                $total['failed']++;
+                continue;
+            } catch (UnexpectedValueException $exception) {
+                echo "Survey {$survey->sid}: " . $exception->getMessage() . " Check LimeSurvey's encryption keys; skipped.\n";
+                $total['failed']++;
                 continue;
             }
-            $kept = MediaRecordingQuestion_OrphanReferences::kept($survey, $columns, $cutoff);
-            $page = 1;
-            $orphans = array();
-            do {
-                try {
-                    $list = $client->listRecordings((int) $survey->sid, array('page' => $page, 'per_page' => 100, 'include_superseded' => true));
-                } catch (MediaRecordingQuestion_RecordingsException $exception) {
-                    echo "Survey {$survey->sid}: the upload service refused the list (" . $exception->getErrorCode() . "); skipped.\n";
-                    $total['failed']++;
-                    continue 2;
-                }
-                $orphans = array_merge($orphans, MediaRecordingQuestion_OrphanCleanup::select(
-                    isset($list['recordings']) ? (array) $list['recordings'] : array(),
-                    $kept,
-                    array_keys($columns),
-                    $cutoff
-                ));
-                $page++;
-            } while ($page <= (int) ($list['pages'] ?? 1));
             foreach ($orphans as $orphan) {
                 $total['orphans']++;
                 $total['bytes'] += (int) ($orphan['file_size'] ?? 0);
@@ -90,6 +78,33 @@ class MediaRecordingCommand extends CConsoleCommand
         return $total['failed'] > 0 ? 1 : 0;
     }
 
+    /**
+     * Orphaned recordings of one survey. The recordings are listed before the
+     * answers are read: a response submitted in between then still protects
+     * its recordings.
+     *
+     * @param Survey $survey
+     * @param MediaRecordingQuestion_RecordingsClient $client
+     * @param int $cutoff recordings uploaded before this Unix time may go
+     *
+     * @return array admin list entries
+     */
+    private function orphansOf($survey, $client, $cutoff)
+    {
+        list($recordings) = $client->allRecordings((int) $survey->sid, array('include_superseded' => true));
+        $columns = $recordings !== array() ? MediaRecordingQuestion_OrphanReferences::answerColumns($survey) : array();
+        if ($columns === array()) {
+            return array();
+        }
+
+        return MediaRecordingQuestion_OrphanCleanup::select(
+            $recordings,
+            MediaRecordingQuestion_OrphanReferences::kept($survey, $columns, $cutoff),
+            array_keys($columns),
+            $cutoff
+        );
+    }
+
     /** A console flag such as --apply or --dryRun: Yii passes true, or the text after "=". */
     private static function flag($value)
     {
@@ -115,6 +130,7 @@ class MediaRecordingCommand extends CConsoleCommand
             'services/RecordingsClient.php',
             'services/OrphanCleanup.php',
             'services/ResponseArchives.php',
+            'services/StoredAnswers.php',
             'services/OrphanReferences.php',
         ) as $file) {
             require_once dirname(__DIR__) . '/' . $file;

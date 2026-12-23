@@ -146,6 +146,10 @@ class UploadValidator
         if (in_array($uploadError, array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), true)) {
             throw new HttpException(413, 'FILE_TOO_LARGE', 'The uploaded recording exceeds the server request limit.');
         }
+        if (in_array($uploadError, array(UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_NO_TMP_DIR), true)) {
+            // The disk with PHP's temporary directory is full or missing: not the respondent's fault, and retrying can help.
+            throw new HttpException(507, 'INSUFFICIENT_STORAGE', 'The server could not buffer the upload.');
+        }
         if ($uploadError !== UPLOAD_ERR_OK) {
             throw new HttpException(400, 'INVALID_REQUEST', 'The uploaded file could not be received.');
         }

@@ -87,8 +87,14 @@ class MediaRecordingQuestion_CurlTransport
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         // No curl_close(): since PHP 8.0 the handle is freed with the object,
         // and PHP 8.5 deprecates the call.
-        if ($ok === false && !$started) {
-            throw new MediaRecordingQuestion_RecordingsException('The recording service is unreachable.', 0, 'UNREACHABLE');
+        if ($ok === false) {
+            // Also in the middle of a download: the browser then receives fewer
+            // bytes than announced and reports the download as failed.
+            throw new MediaRecordingQuestion_RecordingsException(
+                $started ? 'The recording service ended the download early.' : 'The recording service is unreachable.',
+                0,
+                $started ? 'INTERRUPTED' : 'UNREACHABLE'
+            );
         }
         if ($status === 200 && $onChunk !== null && !$started) {
             // An empty 200 body still needs the download headers.

@@ -136,11 +136,27 @@ try {
     Invoke-Checked 'node' @('tests/integration/storage-pause.cjs')
     # Re-recorded answers: replaced takes go when the response is submitted.
     Invoke-Checked 'node' @('tests/integration/replaced-takes.cjs')
-    # Many recordings, a deactivated survey and its next activation (once per stack).
+    # Tests that deactivate or fill their surveys run once per stack (-Fresh starts over):
+    # many recordings, a deactivated survey and its next activation.
     if (((Invoke-Fixture @('exists', '--sid=690001')) -join '').Trim() -ne '1') {
         Invoke-Fixture @('seed', '--kind=runs') | Out-Host
         Invoke-Checked 'node' @('tests/integration/survey-runs.cjs')
     }
+    # Survey settings that change how LimeSurvey stores or walks responses.
+    if (((Invoke-Fixture @('exists', '--sid=680001')) -join '').Trim() -ne '1') {
+        Invoke-Checked 'node' @('tests/integration/survey-variants.cjs')
+    }
+    # 100 participants at once, then a failing upload service, then a real Traefik.
+    if (((Invoke-Fixture @('exists', '--sid=690002')) -join '').Trim() -ne '1') {
+        Invoke-Fixture @('seed', '--kind=crowd') | Out-Host
+        Invoke-Checked 'node' @('tests/integration/crowd.cjs')
+    }
+    Invoke-Checked 'node' @('tests/integration/faults.cjs')
+    Invoke-Checked 'node' @('tests/integration/behind-traefik.cjs')
+    # The longest recording of every preset, and copied or imported surveys.
+    Ensure-Fixture 'sizes' 690003
+    Invoke-Checked 'node' @('tests/integration/largest-files.cjs')
+    Invoke-Checked 'node' @('tests/integration/copied-survey.cjs')
 
     $env:MRQ_API_URL = "http://127.0.0.1:$uploadPort"
     $env:MRQ_TEST_ALLOWED_ORIGIN = $base

@@ -39,6 +39,13 @@ class MediaProcessor
     private const AUDIO_CODECS = array('opus', 'vorbis', 'aac', 'mp3', 'flac', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le', 'pcm_u8');
     private const VIDEO_CODECS = array('vp8', 'vp9', 'av1', 'h264', 'hevc');
 
+    private const TEMPORARY_PREFIX = 'mrq-media-';
+    /** Temporary files older than this belong to a request that was killed. */
+    private const TEMPORARY_MAX_AGE_SECONDS = 3600;
+    private const EXIT_TIMED_OUT = 124;
+    private const EXIT_NOT_STARTED = 127;
+    /** Exit codes that say nothing about the recording. */
+    private const NOT_RUN_EXITS = array(self::EXIT_TIMED_OUT, self::EXIT_NOT_STARTED);
     /** How long run() waits for output before it checks the process and the time limit. */
     private const POLL_MICROSECONDS = 200000;
     private const READ_CHUNK_BYTES = 65536;
@@ -79,6 +86,7 @@ class MediaProcessor
         $limits = new RecordingLimits();
         $maxBytes = (new UploadSizeLimits())->maxBytesForPreset($mediaType, $preset);
 
+        $this->removeStaleFiles();
         $output = $this->temporaryPath();
         try {
             $command = array(
@@ -97,8 +105,9 @@ class MediaProcessor
                 $command = array_merge($command, array('-movflags', '+faststart'));
             }
             $command = array_merge($command, array('-y', $output));
-            if ($this->execute($command)['exit'] !== 0 || !is_file($output) || filesize($output) === 0) {
-                throw $this->unreadable('remux');
+            $exit = $this->execute($command)['exit'];
+            if ($exit !== 0 || !is_file($output) || filesize($output) === 0) {
+                throw $this->remuxFailure($exit, $output, (int) $request['actual_file_size']);
             }
             clearstatcache(true, $output);
             $size = (int) filesize($output);
@@ -110,6 +119,9 @@ class MediaProcessor
                 $this->config->getFfprobePath(), '-v', 'error', '-protocol_whitelist', 'file', '-f', $demuxer,
                 '-print_format', 'json', '-show_entries', 'format=duration:stream=codec_type,codec_name', $output,
             ));
+            if (in_array($probe['exit'], self::NOT_RUN_EXITS, true)) {
+                throw $this->unavailable();
+            }
             $info = $probe['exit'] === 0 ? json_decode($probe['stdout'], true) : null;
             if (!is_array($info)) {
                 throw $this->unreadable('probe');
@@ -183,6 +195,34 @@ class MediaProcessor
         return array('exit' => (int) ($result['exit'] ?? 1), 'stdout' => (string) ($result['stdout'] ?? ''));
     }
 
+    /**
+     * Why the remux produced nothing. Only a file ffmpeg really refused is the
+     * recording's fault; the respondent is then told to record again. A busy
+     * server or a full disk is not, and the take stays for another try.
+     */
+    private function remuxFailure(int $exit, string $output, int $size): HttpException
+    {
+        if (in_array($exit, self::NOT_RUN_EXITS, true)) {
+            return $this->unavailable();
+        }
+        @unlink($output);
+        $free = @disk_free_space(dirname($output));
+        if ($free !== false && $free < $size + RecordingLimits::OVERHEAD_BYTES) {
+            Log::event('media check failed', array('step' => 'temporary space'));
+
+            return new HttpException(507, 'INSUFFICIENT_STORAGE', 'The server has no room to check the recording.');
+        }
+
+        return $this->unreadable('remux');
+    }
+
+    private function unavailable(): HttpException
+    {
+        Log::event('media check failed', array('step' => 'not run'));
+
+        return new HttpException(503, 'MEDIA_CHECK_UNAVAILABLE', 'The recording could not be checked in time. Please try again.');
+    }
+
     private function unreadable(string $step): HttpException
     {
         Log::event('media check failed', array('step' => $step));
@@ -190,11 +230,22 @@ class MediaProcessor
         return new HttpException(422, 'INVALID_MEDIA', 'The uploaded recording could not be read.');
     }
 
+    /**
+     * Files left by killed requests. The cleanup job cannot do this: it runs
+     * in a container of its own with another temporary directory.
+     */
+    private function removeStaleFiles(): void
+    {
+        foreach (glob(sys_get_temp_dir() . DIRECTORY_SEPARATOR . self::TEMPORARY_PREFIX . '*') ?: array() as $path) {
+            if (!is_link($path) && (int) @filemtime($path) < time() - self::TEMPORARY_MAX_AGE_SECONDS) {
+                @unlink($path);
+            }
+        }
+    }
+
     private function temporaryPath(): string
     {
-        $directory = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR);
-
-        return $directory . DIRECTORY_SEPARATOR . 'mrq-media-' . bin2hex(random_bytes(12));
+        return rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . self::TEMPORARY_PREFIX . bin2hex(random_bytes(12));
     }
 
     /**
@@ -207,7 +258,7 @@ class MediaProcessor
     {
         $process = @proc_open($command, array(0 => array('file', '/dev/null', 'r'), 1 => array('pipe', 'w'), 2 => array('file', '/dev/null', 'w')), $pipes);
         if (!is_resource($process)) {
-            return array('exit' => 127, 'stdout' => '');
+            return array('exit' => self::EXIT_NOT_STARTED, 'stdout' => '');
         }
         stream_set_blocking($pipes[1], false);
         $stdout = '';
@@ -236,7 +287,7 @@ class MediaProcessor
                 proc_close($process);
                 Log::event('media check timed out');
 
-                return array('exit' => 124, 'stdout' => '');
+                return array('exit' => self::EXIT_TIMED_OUT, 'stdout' => '');
             }
         }
     }

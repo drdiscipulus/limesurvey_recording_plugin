@@ -9,14 +9,14 @@ before the release (see [Testing](../developer/testing.md#integration-tests)).
 
 | Component | Supported | Tested |
 | --- | --- | --- |
-| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. 7.13.0: the full integration test passed on `martialblog/limesurvey:7.13.0-261130-apache` (2026-12-16, `-LimeSurveyImage`). 7.14.0 (`7.14.0-261208-apache`) and 7.9.1 (`7.9.1-261102-apache`): the integration test passed on 2026-12-23 with the media check switched off; on 7.9.1 without the new editor, see [LimeSurvey Editors](#limesurvey-editors). |
+| LimeSurvey Community Edition | 7.x | 7.12.1: the integration test, the dev stacks and the production example all use `martialblog/limesurvey:7.12.1-261125-apache`. 7.13.0: the full integration test passed on `martialblog/limesurvey:7.13.0-261130-apache` (2026-12-16, `-LimeSurveyImage`). 7.14.0 (`7.14.0-261208-apache`): CI runs the integration tests on 7.12.1 and 7.14.0 with every change. 7.9.1 (`7.9.1-261102-apache`): the integration test passed on 2026-12-23 with the media check switched off, without the new editor, see [LimeSurvey Editors](#limesurvey-editors). |
 | PHP for the plugin (LimeSurvey's PHP) | 8.2 or newer, with `curl` | unit tests in CI on PHP 8.2 and 8.5; integration test on PHP 8.4 (LimeSurvey image) |
 | PHP for the upload service, Docker | 8.5 (`php:8.5-apache`, Debian 13) | CI: unit tests, HTTP API tests and image build |
 | PHP for the upload service, without Docker | 8.2 or newer | not tested in CI |
 | ffmpeg / ffprobe | the version in the image: Debian package `7:7.1.5-0+deb13u1` (ffmpeg 7.1) | CI, with the image; other versions are not tested |
 | Database | whatever LimeSurvey supports; the plugin uses no tables of its own | MariaDB 10.11 |
 | Docker | Docker Engine with the Compose plugin (`docker compose`) | the Compose examples are validated with `docker compose config` in CI (GitHub `ubuntu-24.04` runner) |
-| Reverse proxy | Traefik (Docker examples); Apache 2.4 or nginx (examples without Docker) | the Traefik labels and the examples without Docker are not tested in CI |
+| Reverse proxy | Traefik (Docker examples); Apache 2.4 or nginx (examples without Docker) | the integration tests upload through Traefik 3.7 with the labels of the Docker example; the examples without Docker are not tested in CI |
 
 LimeSurvey 6 is not supported by 2.x. The last release for LimeSurvey 6 was
 1.2.0; the 1.x releases are not published in this repository. Other LimeSurvey 7 releases are listed here only after the integration
@@ -94,8 +94,10 @@ requirement:
   LimeSurvey, on the survey's Recordings page, with their LimeSurvey
   permissions. No extra tool, account or file share is needed.
 
-Larger instances, many simultaneous uploads of long videos or a setup
-without Docker have not been measured; plan disk space from the
+The integration tests let 100 participants with eight short videos each work at
+the same time, and upload the longest recording of every preset once. Larger
+instances, many simultaneous uploads of long videos or a setup without Docker
+have not been measured; plan disk space from the
 [size limits](configuration.md) and the retention period, and test under
 the expected load first.
 

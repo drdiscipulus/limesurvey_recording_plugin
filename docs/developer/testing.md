@@ -21,9 +21,9 @@ This runs, without a LimeSurvey instance:
   container, configured in `.php-cs-fixer.dist.php`; the command to apply it
   is in that file);
 - JavaScript syntax, ESLint (`eslint.config.js`, correctness rules only),
-  Markdown links, version consistency and translations
-  (`npm run check:js`, `lint:js`, `check:docs`, `check:version`,
-  `check:translations`);
+  Markdown links, version consistency, translations and the error codes and
+  page sizes in `openapi.yaml` (`npm run check:js`, `lint:js`, `check:docs`,
+  `check:version`, `check:translations`, `check:api`);
 - the Playwright browser suite (`tests/browser/`), which drives the real
   controller with a fake `MediaRecorder` and a mocked upload endpoint;
 - plugin unit tests (`tests/php/run.php`); and
@@ -32,7 +32,8 @@ This runs, without a LimeSurvey instance:
 Pass `-DockerContext <name>` if Docker's current context is not the right one.
 
 The browser suite is organised by topic (binding, recording, recovery,
-replace/delete, sound, navigation, technical check, upload errors).
+replace/delete, sound, navigation, technical check, upload errors,
+interruptions).
 `tests/browser/support/recorder-fixture.js` loads the plugin scripts in the
 order listed in `AssetRegistry::FRONTEND_SCRIPTS`, so a new script file only
 needs to be registered there.
@@ -55,7 +56,14 @@ response IDs, deletion dates, single and ZIP downloads (verified with
 LimeSurvey's own ZipArchive), 403 for the outsider, no delete for the reader,
 deletion by the administrator and no admin grant in pages or logs. Then it
 creates recording questions in the new and in the classic editor, checks the
-disk pause and the orphan cleanup, and re-recorded answers.
+disk pause and the orphan cleanup, and re-recorded answers. Finally it covers
+what happens in larger or longer studies: many recordings, all survey formats,
+a crowd of participants, a failing upload service, Traefik, the largest files
+and copied surveys (see the table below).
+
+CI runs the whole test on LimeSurvey 7.12.1 and 7.14.0 with every pull request.
+Every bug found in use gets a test here, in the browser suite or in the unit
+tests that fails without its fix.
 
 - Ports: 8187 (survey) and 8188 (upload); `-Port` chooses the survey port,
   upload uses the next one.
@@ -91,6 +99,14 @@ Files in `tests/integration/`:
 | `question-types.cjs` | the question types Audio/Video recording: installed by the plugin, listed with their preview in the classic type selector, chosen, recorded and listed on the Recordings page; the new editor shows them read-only and its settings still load |
 | `storage-pause.cjs` | disk pause, incident mails, `orphans` command |
 | `replaced-takes.cjs` | re-recorded answers and the retention notice |
+| `respondent.cjs` | a participant without a browser (HTTP only), for the tests with many participants |
+| `survey-runs.cjs` | 600 recordings in one survey, then deactivation and the next activation |
+| `survey-variants.cjs` | ten survey set-ups (question by question, all in one, encrypted answers, access codes, anonymised, two languages, ...): references, response IDs, ZIP names, and the orphan cleanup before and after a new activation |
+| `crowd.cjs` | 100 participants with eight videos each at the same time |
+| `faults.cjs` | the upload service hangs, stops and restarts while a study runs |
+| `behind-traefik.cjs` | a real Traefik with the labels and the read timeout of the Docker example: 80 uploads from one address, a 75-second upload, blocked admin routes |
+| `largest-files.cjs` | the longest recording of every preset through upload, download and ZIP, compared by hash |
+| `copied-survey.cjs` | a copied and an imported survey keep the recording settings and record |
 
 `tests/support/LimeSurveyFixtures.php` holds the steps the integration
 fixtures share with the Recordings page demo (`dev/recordings-demo`).

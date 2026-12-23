@@ -8,6 +8,7 @@
     "lint:js": "eslint .",
     "check:docs": "node scripts/check-markdown-links.js",
     "check:version": "node scripts/check-version.js",
+    "check:api": "node scripts/check-api-contract.js",
     "test:browser": "playwright test",
     "test:browser:headed": "playwright test --headed",
     "package:release": "pwsh ./scripts/package-release.ps1",

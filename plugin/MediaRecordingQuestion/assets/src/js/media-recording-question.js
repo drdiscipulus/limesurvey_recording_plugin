@@ -147,6 +147,7 @@
     this.mediaRecorder = null;
     this.activeMimeType = "";
     this.recordedChunks = [];
+    this.recorderErrorTimer = null;
     this.ignoreRecorderStop = false;
     this.maxDurationStopRequested = false;
     // The finished take under review.
@@ -179,6 +180,7 @@
     this.handlePreviewError = this.handlePreviewError.bind(this);
     this.updatePlaybackProgress = this.updatePlaybackProgress.bind(this);
     this.handlePageHide = this.handlePageHide.bind(this);
+    this.handleBeforeUnload = this.handleBeforeUnload.bind(this);
     this.handleDataAvailableBound = this.handleDataAvailable.bind(this);
     this.handleRecorderStopBound = this.handleRecorderStop.bind(this);
     this.handleRecorderErrorBound = this.handleRecorderError.bind(this);
@@ -380,6 +382,7 @@
     this.updateSoundWarning();
     this.applyButtonState();
     this.updateTimerVisibility();
+    this.updateUnloadGuard();
 
     if (options.statusKey) {
       this.setStatusTranslation(options.statusKey, options.statusVars || { elapsed: this.getFormattedElapsed() });
@@ -391,6 +394,26 @@
     }
     if (nextState === STATES.READY || nextState === STATES.IDLE) {
       this.mode.clearLivePreview(this.elements);
+    }
+  };
+
+  /**
+   * Back, reload and closing the tab would drop an unsaved take without a
+   * word, so the browser asks first. The listener exists only while there is
+   * something to lose: it keeps some browsers from caching the page. iOS
+   * Safari never asks.
+   */
+  proto.updateUnloadGuard = function () {
+    window.removeEventListener("beforeunload", this.handleBeforeUnload);
+    if (!this.screenOutRequested && StateRules.hasUnsavedTake(this.snapshot())) {
+      window.addEventListener("beforeunload", this.handleBeforeUnload);
+    }
+  };
+
+  proto.handleBeforeUnload = function (event) {
+    if (!this.screenOutRequested) {
+      event.preventDefault();
+      event.returnValue = "";
     }
   };
 
@@ -606,6 +629,8 @@
     this.destroyed = true;
     this.previewAttempt += 1;
     window.removeEventListener("pagehide", this.handlePageHide);
+    window.removeEventListener("beforeunload", this.handleBeforeUnload);
+    window.clearTimeout(this.recorderErrorTimer);
     Object.keys(this.buttons).forEach(function (action) {
       self.buttons[action].removeEventListener("click", self.handleActionClick);
     });

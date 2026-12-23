@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace MediaRecordingUpload\Http;
 
+use MediaRecordingUpload\Log;
+
 /**
  * A response that is built first and sent later, so admin handlers stay
  * testable. A streamed body is written chunk by chunk to the output and never
@@ -74,9 +76,19 @@ class Response
         foreach ($this->headers as $name => $value) {
             header($name . ': ' . $value);
         }
+        if ($this->stream !== null) {
+            // php.ini's time limit is meant for uploads; a ZIP of many videos may take longer.
+            set_time_limit(0);
+        }
         $output = fopen('php://output', 'wb');
         if ($output !== false) {
-            $this->writeBody($output);
+            try {
+                $this->writeBody($output);
+            } catch (\Throwable $exception) {
+                // The headers are out, so no error answer is possible. Ending
+                // short of the announced length tells the receiver.
+                Log::event('download ended early', array('type' => get_class($exception), 'at' => basename($exception->getFile()) . ':' . $exception->getLine()));
+            }
             fclose($output);
         }
         exit;

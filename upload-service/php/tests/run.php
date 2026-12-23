@@ -18,6 +18,7 @@ require __DIR__ . '/grants.php';
 require __DIR__ . '/uploads.php';
 require __DIR__ . '/storage.php';
 require __DIR__ . '/admin.php';
+require __DIR__ . '/scale.php';
 require __DIR__ . '/limits.php';
 require __DIR__ . '/source-integrity.php';
 require __DIR__ . '/media-processing.php';
