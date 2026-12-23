@@ -79,6 +79,12 @@ class Respondent {
     return body.file_reference;
   }
 
+  /** A word for every text question on the current page: answer field => word. */
+  words() {
+    return Object.fromEntries([...this.html.matchAll(/<input\b[^>]*type="text"[^>]*>/g)]
+      .map(([tag]) => attributes(tag).name || '').filter(name => /^Q\d+$/.test(name)).map(name => [name, 'word']));
+  }
+
   /** Send the page's form with these answers. */
   async send(answers, button = {move: 'movenext'}) {
     const form = new URLSearchParams();
@@ -101,15 +107,16 @@ class Respondent {
    * @returns {Promise<Object<string,string>>} answer field => reference
    */
   async complete() {
-    const references = {};
     await this.open();
+    return this.finish();
+  }
+
+  /** Answer the current page and all pages after it like complete(). */
+  async finish() {
+    const references = {};
     for (let page = 0; !this.finished(); page++) {
       assert.ok(page < 30, `survey ${this.sid} does not end:\n${this.text().slice(-1500)}`);
-      const answers = {};
-      for (const [tag] of this.html.matchAll(/<input\b[^>]*type="text"[^>]*>/g)) {
-        const {name} = attributes(tag);
-        if (/^Q\d+$/.test(name || '')) answers[name] = 'word';
-      }
+      const answers = this.words();
       const takes = await Promise.all(this.recorders().map(async recorder => [recorder.field, await this.record(recorder)]));
       for (const [field, reference] of takes) answers[field] = references[field] = reference;
       await this.send(answers);

@@ -170,7 +170,7 @@ trait LimeSurveyFixtures
     {
         $fields = array();
         foreach (Question::model()->findAllByAttributes(array('sid' => (int) $surveyId, 'parent_qid' => 0)) as $question) {
-            $fields[$question->title] = array('qid' => (int) $question->qid, 'field' => $question->getBasicFieldName());
+            $fields[$question->title] = array('qid' => (int) $question->qid, 'gid' => (int) $question->gid, 'field' => $question->getBasicFieldName());
         }
 
         return $fields;

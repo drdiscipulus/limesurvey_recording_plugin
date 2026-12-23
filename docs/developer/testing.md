@@ -46,8 +46,9 @@ pwsh ./scripts/test-integration.ps1 -Fresh -UsePackages
 ```
 
 The runner starts a disposable stack (`mrq-quality-ls7`) with MariaDB, the
-LimeSurvey image the production example pins (`7.12.1-261125-apache`) and the upload service, installs the
-plugin, seeds a fixture survey and walks it in a browser: response subject,
+LimeSurvey image the production example pins (`7.12.1-261125-apache`) and the
+upload service, installs the plugin, seeds a fixture survey and walks it in a
+browser: response subject,
 audio and video upload, signed references, previous/next/reload persistence
 and the metadata audit. It then creates the users `researcher` (responses read
 on the fixture survey) and `outsider` (no permission) and checks the
@@ -58,8 +59,9 @@ deletion by the administrator and no admin grant in pages or logs. Then it
 creates recording questions in the new and in the classic editor, checks the
 disk pause and the orphan cleanup, and re-recorded answers. Finally it covers
 what happens in larger or longer studies: many recordings, all survey formats,
-a crowd of participants, a failing upload service, Traefik, the largest files
-and copied surveys (see the table below).
+the ways through a survey, changed and deleted responses, a crowd of
+participants, a failing upload service, Traefik, the largest files and copied
+surveys (see the table below).
 
 CI runs the whole test on LimeSurvey 7.12.1 and 7.14.0 with every pull request.
 Every bug found in use gets a test here, in the browser suite or in the unit
@@ -97,9 +99,11 @@ Files in `tests/integration/`:
 | `new-editor.cjs` | a recording question created and answered in LimeSurvey's new editor |
 | `classic-editor.cjs` | a recording question created in the classic editor |
 | `question-types.cjs` | the question types Audio/Video recording: installed by the plugin, listed with their preview in the classic type selector, chosen, recorded and listed on the Recordings page; the new editor shows them read-only and its settings still load |
-| `storage-pause.cjs` | disk pause, incident mails, `orphans` command |
+| `storage-pause.cjs` | disk pause for new participants but not for those who come back to an unfinished response, incident mails, `orphans` command |
 | `replaced-takes.cjs` | re-recorded answers and the retention notice |
 | `respondent.cjs` | a participant without a browser (HTTP only), for the tests with many participants |
+| `respondent-paths.cjs` | a browser goes the ways respondents take: conditions on a recording, "Resume later", an access code on a second device, leaving while recording, two tabs, several recorders on a page, previews, the technical check with both kinds of screen-out, a task shown only while recording, every survey theme at phone width |
+| `response-changes.cjs` | what happens to recordings when responses change: a second activation, imported responses with the same IDs, a deleted response, a full quota, "Exit and clear survey", a deleted survey |
 | `survey-runs.cjs` | 600 recordings in one survey, then deactivation and the next activation |
 | `survey-variants.cjs` | ten survey set-ups (question by question, all in one, encrypted answers, access codes, anonymised, two languages, ...): references, response IDs, ZIP names, and the orphan cleanup before and after a new activation |
 | `crowd.cjs` | 100 participants with eight videos each at the same time |

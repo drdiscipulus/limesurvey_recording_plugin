@@ -47,6 +47,18 @@ test('upload validation derives context from the grant and checks container byte
     )), array('CONTENT_TYPE' => 'multipart/form-data', 'HTTP_IDEMPOTENCY_KEY' => 'attempt_mp4_12345'));
     assertSame('audio/mp4', (new UploadValidator(new Config()))->validateUploadRequest($mismatchRequest, $grant)['mime_type']);
 
+    // Every name phones and computers use for the same container.
+    foreach (array('video/mp4', 'audio/x-m4a', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4a-latm') as $index => $declared) {
+        $named = Request::fromArrays('POST', '/', array('duration_ms' => '10'), array('file' => array(
+            'name' => 'phone.m4a', 'type' => $declared, 'tmp_name' => $mp4Path, 'error' => 0,
+        )), array('CONTENT_TYPE' => 'multipart/form-data', 'HTTP_IDEMPOTENCY_KEY' => 'attempt_named_' . $index));
+        assertSame('audio/mp4', (new UploadValidator(new Config()))->validateUploadRequest($named, $grant)['mime_type'], $declared);
+    }
+    $foreignType = Request::fromArrays('POST', '/', array('duration_ms' => '10'), array('file' => array(
+        'name' => 'page.html', 'type' => 'text/html', 'tmp_name' => $path, 'error' => 0,
+    )), array('CONTENT_TYPE' => 'multipart/form-data', 'HTTP_IDEMPOTENCY_KEY' => 'attempt_foreign_type'));
+    assertThrows(fn () => (new UploadValidator(new Config()))->validateUploadRequest($foreignType, $grant), HttpException::class, 'UNSUPPORTED_MEDIA_TYPE');
+
     $videoGrant = $grant;
     $videoGrant['media_type'] = 'video';
     $oggPath = $temporaryRoot . DIRECTORY_SEPARATOR . 'audio.ogg';

@@ -31,10 +31,10 @@ service stored the detected format.
 
 A download named `no-response_...` belongs to no submitted response: the
 respondent recorded but did not finish the survey, or the answer was replaced.
-The orphan cleanup removes such recordings after the waiting time. If the
-survey was deactivated and activated again, recordings of the earlier run are
-also named this way, because response IDs start again from 1: download them
-before the survey is activated again, or match them by the reference in
+The orphan cleanup removes such recordings after the waiting time. Recordings
+of an earlier activation keep their response ID, because LimeSurvey goes on
+counting. If the new responses do count from 1 again, recordings of the
+earlier run are named this way too: match them by the reference in
 `recordings.csv` and LimeSurvey's archived responses.
 
 If the question editor shows a configuration error, or a recording question

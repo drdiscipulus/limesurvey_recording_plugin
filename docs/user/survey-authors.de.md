@@ -94,6 +94,11 @@ Aufnahme weitergehen will, sieht „Bitte speichern oder verwerfen Sie Ihre
 Aufnahme, bevor Sie fortfahren.“ Die Pflichtfrage-Meldung von LimeSurvey
 verschwindet, sobald eine Aufnahme gespeichert ist.
 
+Eine nicht gespeicherte Aufnahme geht verloren, wenn die Seite neu geladen oder
+geschlossen wird; der Browser fragt vorher nach. Danach steht dort „Ihre letzte
+Aufnahme wurde nicht gespeichert. Bitte nehmen Sie erneut auf.“, und die
+Aufnahme beginnt von vorn. Eine vorher gespeicherte Aufnahme bleibt erhalten.
+
 ### Tonwarnungen
 
 - Während der Aufnahme erscheint nach fünf Sekunden ohne Ton „Wir hören
@@ -137,6 +142,15 @@ aufnehmen kann). Kombinieren lässt sich das mit LimeSurveys eigenen
 Funktionen, etwa frühere Antworten in die Aufgabe einsetzen oder sie per
 Gleichung aus einem Pool ziehen. Die Aufgabe steht weiterhin im Quelltext der
 Seite: Das verhindert Vorbereitung, nicht ein Programm, das die Seite ausliest.
+
+## Bedingungen auf Aufnahmen
+
+Andere Fragen können von einer Aufnahme abhängen. Die Bedingung
+`!is_empty(VOICE)` (mit dem Code der Aufnahmefrage) ist erfüllt, sobald eine
+Aufnahme gespeichert ist, und nicht mehr, wenn sie gelöscht wird, auch für
+Fragen auf derselben Seite. Blendet eine Bedingung eine Aufnahmefrage aus,
+während jemand aufnimmt, endet die Aufnahme, und Mikrofon und Kamera werden
+ausgeschaltet.
 
 ## Technik-Check
 
@@ -223,6 +237,16 @@ Nehmen Teilnehmende erneut auf, wird nur die Aufnahme in der abgeschickten
 Antwort behalten; die ersetzten Aufnahmen werden beim Abschicken der Antwort
 gelöscht.
 
+Auch Aufnahmen ohne abgeschickte Antwort werden gelöscht, in der Regel nach zwei
+Tagen: von Teilnehmenden, die die Umfrage verlassen, „Umfrage verlassen und
+Antworten löschen“ gewählt oder eine volle Quote getroffen haben, und von
+Antworten, die Sie gelöscht haben. Unfertige Antworten, die noch fortgesetzt
+werden können („Später fortfahren“ oder Zugangscode), behalten ihre Aufnahmen.
+
+**Bevor Sie eine Umfrage löschen,** löschen Sie ihre Aufnahmen auf der Seite
+„Aufnahmen“. Danach gibt es diese Seite nicht mehr, und die Dateien bleiben bis
+zum Ende der Aufbewahrungsfrist auf dem Server.
+
 ## Auf Aufnahmen zugreifen
 
 Die Seite **Aufnahmen** einer Umfrage erreichen Sie auf drei Wegen:
@@ -238,9 +262,9 @@ Die Seite **Aufnahmen** einer Umfrage erreichen Sie auf drei Wegen:
   `https://survey.example.org/index.php/admin/pluginhelper?sa=sidebody&plugin=MediaRecordingQuestion&method=recordingsPage&surveyId=123456`
   (mit Ihrem Server und Ihrer Umfrage-ID).
 
- Dafür brauchen Sie das
-Recht, die Antworten der Umfrage zu lesen; fehlt der Eintrag, wenden Sie sich
-an die Person, der die Umfrage gehört, oder an die LimeSurvey-Administration.
+Dafür brauchen Sie das Recht, die Antworten der Umfrage zu lesen; fehlt der
+Eintrag, wenden Sie sich an die Person, der die Umfrage gehört, oder an die
+LimeSurvey-Administration.
 Die Seite funktioniert wie die Seite der Antworten:
 
 - die Brotkrumennavigation führt über die Antworten und Statistiken der
@@ -249,10 +273,11 @@ Die Seite funktioniert wie die Seite der Antworten:
 - eine Zeile oben nennt, wann Aufnahmen automatisch gelöscht werden, daneben
   steht **Alle Aufnahmen als ZIP herunterladen**;
 - die Tabelle zeigt Antwort-ID, Frage, Zeitpunkt des Hochladens, Größe, Dauer
-  und das Löschdatum; die Köpfe der beiden Datumsspalten nennen ihre Zeitzone
-  (UTC, sofern die Administration keine andere eingestellt hat) (hervorgehoben, wenn höchstens sieben Tage bleiben); das
-  Info-Symbol neben der Frage zeigt, was die Geräte geliefert haben (Auflösung,
-  Abtastrate, Verarbeitung), `recordings.csv` enthält es vollständig;
+  und das Löschdatum (hervorgehoben, wenn höchstens sieben Tage bleiben); die
+  Köpfe der beiden Datumsspalten nennen ihre Zeitzone (UTC, sofern die
+  Administration keine andere eingestellt hat); das Info-Symbol neben der Frage
+  zeigt, was die Geräte geliefert haben (Auflösung, Abtastrate, Verarbeitung),
+  `recordings.csv` enthält es vollständig;
 - die Zeile unter den Spaltenköpfen filtert nach Antwort-ID und Frage; ein
   Klick auf einen Spaltenkopf sortiert (Antwort-ID, Frage, Hochgeladen, Größe,
   Dauer);
@@ -282,11 +307,11 @@ Beispiel `42_interview.webm`: die LimeSurvey-Antwort-ID, in der die Aufnahme
 gespeichert ist, und der Code der Aufnahmefrage. Eine Aufnahme ohne
 gespeicherte Antwort heißt `no-response_<questionCode>_<id>.<ext>`, wobei
 `<id>` der zufällige Teil ihres Verweises ist. Der Download funktioniert auch,
-nachdem die Umfrage deaktiviert wurde. Laden Sie die Aufnahmen aber herunter,
-bevor Sie die Umfrage erneut aktivieren: LimeSurvey zählt die Antwort-IDs dann
-wieder ab 1, und die früheren Aufnahmen heißen `no-response_...`. Das gilt auch
-für einen Pretest: Laden Sie dessen Aufnahmen herunter oder löschen Sie sie,
-bevor Sie die Umfrage für die Hauptstudie aktivieren. Um Aufnahmen einer Panel- oder
+nachdem die Umfrage deaktiviert oder erneut aktiviert wurde. Die Aufnahmen
+eines Pretests stehen dann weiter in der Liste, neben denen der Hauptstudie und
+mit den Antwort-IDs aus den archivierten Antworten. Um beides zu trennen, laden
+Sie die Aufnahmen des Pretests herunter oder löschen Sie sie, bevor Sie die
+Umfrage für die Hauptstudie aktivieren. Um Aufnahmen einer Panel- oder
 Teilnehmenden-ID zuzuordnen, behalten Sie diese ID in der Umfrage (zum Beispiel
 über die Panel-Integration der Umfrage) und verknüpfen über die Antwort-ID im
 LimeSurvey-Export.
@@ -306,10 +331,11 @@ gelöscht ist.
 
 ## Vor dem Start einer Studie
 
-Ein breiter Test auf verschiedenen Endgeräten steht noch aus: Safari auf
-iPhone, iPad und Mac sowie Chrome auf Android sind noch nicht auf echten
-Geräten getestet. Machen Sie vor jedem Feldstart einen Pretest. Legen Sie auf jedem Gerätetyp, den Ihre Teilnehmenden nutzen, eine kleine
-Testantwort an:
+Ein breiter Test auf verschiedenen Endgeräten steht noch aus: Version 2.2.0
+wurde auf einem iPhone (Safari) von Hand ausprobiert, iPad, Mac und Chrome auf
+Android sind noch nicht auf echten Geräten getestet. Machen Sie vor jedem
+Feldstart einen Pretest. Legen Sie auf jedem Gerätetyp, den Ihre Teilnehmenden
+nutzen, eine kleine Testantwort an:
 
 | Gerät | Technik-Check bestanden | Aufnahme gespeichert | Pegelbalken bewegt sich |
 | --- | --- | --- | --- |

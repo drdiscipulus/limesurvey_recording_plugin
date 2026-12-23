@@ -59,10 +59,13 @@ plugin/MediaRecordingQuestion/
     QuestionEditorNotices.php       notices in the classic question editor
     OrphanCleanup.php               which recordings are orphans
     OrphanReferences.php            references the survey's responses still need
+    StoredAnswers.php               saved references, also from encrypted answers
+    ResponseArchives.php            response tables of earlier activations
     RecordingsController.php        Recordings page: permissions, list, downloads, deletion
     RecordingsQuery.php             list state: filters, sort, paging
     RecordingsPage.php              HTML of the Recordings page
-    AssetRegistry.php               publishes CSS/JS in load order
+    AssetRegistry.php               registers CSS/JS in load order
+    AssetPublisher.php              publishes them under a name made of their contents
     Diagnostic.php                  privacy-safe warning log
   assets/src/js/                    browser modules, see section 6; the Recordings
                                     page script and the admin script
@@ -233,6 +236,7 @@ each module uses only modules loaded before it and attaches itself to
 | `capture` | controller extension: devices, countdown, `MediaRecorder`, timer and duration stop |
 | `review` | controller extension: preview playback of a finished take |
 | `answer` | controller extension: upload (also as retry), replacement, cancel, discard, deletion, the LimeSurvey answer field |
+| `page-events` | controller extension: page left or hidden, question hidden by a condition, unload warning |
 | `bootstrap` | creates controllers from the plugin configuration, guards the survey form |
 
 Lifecycle:
@@ -261,17 +265,26 @@ Lifecycle:
   divider for the three destructive actions, in the left cell, away from
   Finish and Save. The primary row keeps its height when empty, and notices
   are placed below the buttons, so neither moves them. Above the buttons,
-  live camera and recorded take share one box in the camera's shape (set from the live stream, kept after Finish; iOS Safari needs the live element laid out again when the stream changes size at recording start, see `relayoutLivePreview`), video questions reserve
-  the playback bar's row, and the level meter keeps its row once shown. `touch-safety` ignores
-  pointer clicks (`event.detail > 0`) on a button for 400 ms after it became
-  usable or changed its label; keyboard clicks (`detail === 0`) are never
+  live camera and recorded take share one box in the camera's shape (set from
+  the live stream, kept after Finish; iOS Safari needs the live element laid
+  out again when the stream changes size at recording start, see
+  `relayoutLivePreview`), video questions reserve the playback bar's row, and
+  the level meter keeps its row once shown. `touch-safety` ignores pointer
+  clicks (`event.detail > 0`) on a button for 400 ms after it became usable or
+  changed its label; keyboard clicks (`detail === 0`) are never
   delayed. Discard and Delete confirm in an in-page `<dialog>` (Yes disabled
   for 500 ms, Keep focused, Escape keeps); browsers without `<dialog>` fall
   back to `window.confirm`. `tests/browser/touch-safety.spec.js` measures
   which button sits under a tapped point after each transition.
 - On `pagehide` the controller releases devices, timers and listeners without
   changing answers. In the back/forward cache, unfinished preparation is reset
-  to Start while finished takes remain reviewable.
+  to Start while finished takes remain reviewable. After a reload in the middle
+  of an attempt the recorder starts again with a notice; an answer that was
+  saved before stays.
+- Conditions on the same page run only through LimeSurvey's own script, so
+  saving and deleting call its `checkconditions`. When a condition hides the
+  recorder (`relevance:off`), a running attempt ends and the devices are
+  released; the form guard ignores hidden questions.
 
 Every state change sets `data-mrq-state` on the question and dispatches a
 bubbling `mrq:state` event from it (repeated transitions into the same state,

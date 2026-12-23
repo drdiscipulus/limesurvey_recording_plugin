@@ -33,9 +33,22 @@ limit in your environment file (`MEDIA_RECORDING_RATE_LIMIT_AVERAGE=300`,
   `mediarecording orphans --apply` deleted the recordings of submitted
   responses, because the encrypted answers were not recognised. If the
   answers cannot be decrypted, the job now leaves the survey alone.
-- The Recordings page, single downloads and the ZIP now name the recordings
-  of a deactivated survey by response ID. Before, every file was called
-  `no-response_...` as soon as the survey was deactivated.
+- The Recordings page, single downloads and the ZIP now name recordings by
+  response ID also after the survey was deactivated, and after it was activated
+  again (for example the pilot's recordings during the main study). Before,
+  these files were called `no-response_...`.
+- Conditions on a recording question, such as `!is_empty(VOICE)`, now react to
+  saving and deleting on the same page. Before, the dependent question appeared
+  only after a page change.
+- Recorder: if a condition hides the question during a recording, the
+  microphone and camera are switched off. Before, they kept running unseen.
+- Recorder: after a reload in the middle of a recording, respondents can start
+  again at once and read that the last recording was not saved. Before, they
+  saw only **Discard**. A reload while replacing a recording keeps the saved
+  one.
+- After an update, browsers load the new recorder at once. Before, they kept
+  the old one until `flushassets` had run, and could get half a script from a
+  page opened during that moment. The update no longer needs `flushassets`.
 - A download that ended early (service restarted, time limit) looked complete,
   so a ZIP could be broken without notice. The ZIP now announces its exact
   size, browsers report an incomplete download, and long downloads no longer
@@ -70,8 +83,12 @@ limit in your environment file (`MEDIA_RECORDING_RATE_LIMIT_AVERAGE=300`,
 ### Added
 
 - Tests against real LimeSurvey versions in CI, among them ten survey set-ups,
-  100 simultaneous participants, a failing upload service, Traefik, the
-  largest files and copied surveys.
+  the ways respondents take through a survey (conditions, "Resume later",
+  second device, two tabs, reloads, screen-out), changed and deleted responses, 100
+  simultaneous participants, a failing upload service, Traefik, the largest
+  files and copied surveys.
+- The guide for survey authors explains conditions on recordings and what to do
+  before deleting a survey.
 
 ## 2.2.0 - 2026-12-16
 

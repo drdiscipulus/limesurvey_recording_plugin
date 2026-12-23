@@ -175,3 +175,85 @@ test("leaving the page asks first while a take is unsaved, and only then", async
   await expectState(page, "upload_success");
   expect(await tryToLeave(), "after saving").toBe(false);
 });
+
+/** LimeSurvey's part of conditions on the page: jQuery events and the check for changed answers. */
+async function useLimeSurveyConditions(page) {
+  await page.addInitScript(() => {
+    const handlers = new Set();
+    window.jQuery = () => ({ on: (name, handler) => handlers.add(handler), off: (name, handler) => handlers.delete(handler) });
+    window.hideQuestion = (hidden) => {
+      document.querySelector("[data-mrq-root]").style.display = hidden ? "none" : "";
+      if (hidden) { handlers.forEach((handler) => handler()); }
+    };
+    window.checkedAnswers = [];
+    window.checkconditions = (value, name) => window.checkedAnswers.push([name, value]);
+  });
+  await useSurveyOrigin(page);
+}
+
+test("a question that LimeSurvey hides during a recording switches the microphone off", async ({ page }) => {
+  await useLimeSurveyConditions(page);
+  await loadFixture(page);
+  await button(page, "Start").click();
+  await expectState(page, "recording");
+  const track = await withRecorder(page, (recorder) => { window.usedTrack = recorder.stream.getTracks()[0]; return window.usedTrack.readyState; });
+  await page.evaluate(() => window.hideQuestion(true));
+  await expectState(page, "ready");
+  expect(await page.evaluate(() => window.usedTrack.readyState)).not.toBe(track);
+  await page.evaluate(() => window.hideQuestion(false));
+  await recordTake(page);
+
+  // A finished take survives, and does not hold the respondent back while hidden.
+  await page.evaluate(() => window.hideQuestion(true));
+  await expectState(page, "stopped");
+  const asksBeforeLeaving = () => page.evaluate(() => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(await asksBeforeLeaving()).toBe(false);
+  await page.evaluate(() => window.hideQuestion(false));
+  expect(await asksBeforeLeaving()).toBe(true);
+});
+
+test("saving an answer re-evaluates LimeSurvey's conditions on the page", async ({ page }) => {
+  await useLimeSurveyConditions(page);
+  await routeUpload(page, async () => SAVED);
+  await loadFixture(page);
+  await recordTake(page);
+  await button(page, "Save").click();
+  await expectState(page, "upload_success");
+  const field = await page.locator("[data-mrq-answer-field]").getAttribute("name");
+  expect((await page.evaluate(() => window.checkedAnswers)).at(-1)).toEqual([field, "rec_interrupted_01"]);
+});
+
+test("a reload in the middle of a recording says so and lets the respondent start again", async ({ page }) => {
+  await useSurveyOrigin(page);
+  await loadFixture(page);
+  await button(page, "Start").click();
+  await expectState(page, "recording");
+  page.on("dialog", (dialog) => dialog.accept());
+  await useSurveyOrigin(page);
+  await loadFixture(page);
+  await expectState(page, "ready");
+  await expect(page.locator("[data-mrq-status]")).toHaveText("Your last recording was not saved. Please record again.");
+  await expect(button(page, "Start")).toBeVisible();
+  await expect(button(page, "Discard")).toBeHidden();
+});
+
+test("a reload in the middle of a replacement keeps the saved recording", async ({ page }) => {
+  await useSurveyOrigin(page);
+  await routeUpload(page, async () => SAVED);
+  await loadFixture(page);
+  await recordTake(page);
+  await button(page, "Save").click();
+  await expectState(page, "upload_success");
+  await button(page, "Replace").click();
+  await button(page, "Start").click();
+  await expectState(page, "recording");
+  page.on("dialog", (dialog) => dialog.accept());
+  await useSurveyOrigin(page);
+  await loadFixture(page);
+  await expectState(page, "upload_success");
+  await expect(page.locator("[data-mrq-answer-field]")).toHaveValue("rec_interrupted_01");
+});

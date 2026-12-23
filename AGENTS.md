@@ -61,10 +61,10 @@ integration script creates and removes its own disposable stack only.
 | Which questions record ("Record the answer" on Short free text, classic question types "Audio/Video recording") | `services/QuestionContextResolver.php`, `helpers/QuestionVariant.php`, `helpers/RecordingAttributes.php`, `question-themes/`, `services/QuestionThemeInstaller.php`, classic editor `assets/src/js/media-recording-admin.js` |
 | Upload grants and signed references | `services/SignedUploadGrant.php`, `services/SignedFileReference.php`; service `src/Security/` |
 | Quality presets and limits | plugin `helpers/QualityPresets.php`, service `src/Service/RecordingLimits.php` (must stay equal) |
-| Recordings page | `services/RecordingsController.php`, `RecordingsQuery.php`, `RecordingsPage.php`, `RecordingsClient.php` (+ `CurlTransport.php`), `ResponseArchives.php` (deactivated surveys), `assets/src/js/media-recording-recordings-page.js`; service `src/Admin/AdminApi.php` |
-| Disk pause and orphan cleanup | `services/StorageGuard.php`, `StorageIncidentMail.php`, `ParticipantAdmission.php`, `OrphanCleanup.php`, `OrphanReferences.php`, `ResponseArchives.php`; service `src/Service/StorageStatus.php` |
+| Recordings page | `services/RecordingsController.php`, `RecordingsQuery.php`, `RecordingsPage.php`, `RecordingsClient.php` (+ `CurlTransport.php`), `StoredAnswers.php` (reads encrypted answers), `ResponseArchives.php` (earlier activations), `assets/src/js/media-recording-recordings-page.js`; service `src/Admin/AdminApi.php` |
+| Disk pause and orphan cleanup | `services/StorageGuard.php`, `StorageIncidentMail.php`, `ParticipantAdmission.php`, `OrphanCleanup.php`, `OrphanReferences.php`, `StoredAnswers.php`, `ResponseArchives.php`; service `src/Service/StorageStatus.php` |
 | Media check | service `src/Service/MediaProcessor.php` |
-| Recorder in the browser | `assets/src/js/media-recording-*.js` (load order in `services/AssetRegistry.php`) |
+| Recorder in the browser | `assets/src/js/media-recording-*.js` (load order in `services/AssetRegistry.php`; published by `services/AssetPublisher.php`) |
 | Touch safety of the buttons (fixed cells, arming, in-page confirmation) | `assets/src/js/media-recording-touch-safety.js`, `media-recording-state-rules.js` (which action goes where), `views/recorder-shell.html`; tests `tests/browser/touch-safety.spec.js` |
 | Layout panel for phones (`?mrqdebug=1`) | `assets/src/js/media-recording-layout-debug.js`; see `docs/developer/testing.md` |
 | Console command | `commands/MediaRecordingCommand.php` (`orphans`); the work is in `services/OrphanCleanup.php`, `OrphanReferences.php` |
@@ -83,7 +83,8 @@ integration script creates and removes its own disposable stack only.
 - New respondent-facing scripts must be added to
   `AssetRegistry::FRONTEND_SCRIPTS`; the browser tests read that list. The
   controller in `media-recording-question.js` is extended by `-status-view`,
-  `-capture`, `-review` and `-answer`, which must load after it.
+  `-capture`, `-review`, `-answer` and `-page-events`, which must load after
+  it.
 - Upload-service classes are autoloaded but need `use` lines; the service
   test "every class name used in the sources resolves" catches a missing one.
 - Every admin text needs a German entry in `locale/de/de.po`, then

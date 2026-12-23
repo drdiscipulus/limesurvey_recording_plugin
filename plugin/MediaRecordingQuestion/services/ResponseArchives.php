@@ -9,8 +9,8 @@
  * LimeSurvey 6 ("old_survey_...") get the new name in the database update.
  *
  * Their responses still refer to recordings: the orphan cleanup must keep
- * those, and the Recordings page of a deactivated survey reads the response
- * IDs from here.
+ * those, and the Recordings page reads the response IDs of earlier
+ * activations from here.
  */
 class MediaRecordingQuestion_ResponseArchives
 {

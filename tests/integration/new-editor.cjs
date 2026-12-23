@@ -8,7 +8,7 @@
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { base, fixture, recordingMetadata, login, clickAction } = require('./support.cjs');
+const { base, fixture, recordingMetadata, login, recordAndSave } = require('./support.cjs');
 
 // The new editor needs room for its settings panel.
 async function adminPage(browser) {
@@ -66,19 +66,6 @@ async function chooseOption(page, settingLabel, optionText, isSaved) {
     if (attempt === attempts) throw new Error(`"${optionText}" was not saved after ${attempt} attempts`);
     await page.keyboard.press('Escape');
   }
-}
-
-async function recordAndSave(page) {
-  await clickAction(page, 'start');
-  await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'recording', {timeout: 15000});
-  await page.waitForTimeout(1300);
-  await clickAction(page, 'stop');
-  await expect(page.locator('[data-mrq-root]')).toHaveAttribute('data-mrq-state', 'stopped');
-  const uploaded = page.waitForResponse(r => r.url().includes('/api/v1/recordings') && r.request().method() === 'POST');
-  await clickAction(page, 'upload');
-  assert.equal((await uploaded).status(), 201);
-  await page.waitForFunction(() => document.querySelector('[data-mrq-answer-field]')?.value.startsWith('rec_s1_'));
-  return page.locator('[data-mrq-answer-field]').inputValue();
 }
 
 (async () => {

@@ -46,12 +46,9 @@ your existing stack.
    ```
 
 4. Replace the plugin: Configuration → Plugins → Upload & install with the
-   new `MediaRecordingQuestion-<version>.zip`. Then flush the published
-   assets so browsers load the new scripts:
-
-   ```bash
-   docker exec limesurvey php application/commands/console.php flushassets
-   ```
+   new `MediaRecordingQuestion-<version>.zip`. Browsers load the new scripts
+   with the next page; LimeSurvey's assets need no flushing (up to 2.2.0 they
+   did, with `flushassets`).
 
 5. Check as described under [After Every Update](#after-every-update).
 
@@ -72,11 +69,7 @@ your existing stack.
    ```
 
 4. Replace the plugin (upload the ZIP in LimeSurvey, or unpack it into
-   `upload/plugins/MediaRecordingQuestion`) and flush the assets:
-
-   ```bash
-   cd /var/www/limesurvey && sudo -u www-data php application/commands/console.php flushassets
-   ```
+   `upload/plugins/MediaRecordingQuestion`).
 
 5. Check as described below.
 
@@ -96,7 +89,8 @@ your existing stack.
 
 To roll back, restore the previous deployment files
 (`/opt/limesurvey_recording_plugin.old`), the previous environment file and
-plugin directory, rebuild or reload, and flush the assets. Recordings and
+plugin directory, and rebuild or reload. After going back to 2.2.0 or older,
+also flush LimeSurvey's assets (`console.php flushassets`). Recordings and
 saved answers stay valid in both directions, except across the 1.2.0
 migration below.
 
@@ -136,8 +130,8 @@ To move the pin:
    - `mediarecording orphans` without `--apply`.
 
 Without Docker, follow LimeSurvey's own update procedure and keep the
-`upload/` directory; the plugin lives in `upload/plugins/`. Then flush the
-assets and run the same tests.
+`upload/` directory; the plugin lives in `upload/plugins/`. Then flush
+LimeSurvey's assets and run the same tests.
 
 Update the upload service image regularly too: `$COMPOSE build --pull`
 picks up PHP patch releases of `php:8.5-apache`. A failing build because of

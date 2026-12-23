@@ -103,9 +103,10 @@ the expected load first.
 
 ## Known Limitations
 
-- **Devices.** A broad test on different devices is still pending. Safari on
-  macOS and iOS (iPhone, iPad) and Chrome on Android have not been tested on
-  real devices; the automated tests run Chromium on a desktop. Run a pretest
+- **Devices.** A broad test on different devices is still pending. Version
+  2.2.0 was tried by hand on one iPhone (Safari); iPad, Safari on macOS and
+  Chrome on Android have not been tested on real devices, and the automated
+  tests run Chromium on a desktop. Run a pretest
   with the devices of your target group before every field start (see the
   [Device Matrix](../developer/testing.md#device-matrix)).
 - **Installation without Docker.** The [guide](installation-manual.md) and its

@@ -32,6 +32,7 @@ class MediaRecordingQuestion_AssetRegistry
         'js/media-recording-capture.js',
         'js/media-recording-review.js',
         'js/media-recording-answer.js',
+        'js/media-recording-page-events.js',
         'js/media-recording-bootstrap.js',
     );
 
@@ -46,9 +47,6 @@ class MediaRecordingQuestion_AssetRegistry
 
     /** @var string|null Published asset base URL, cached per request. */
     private $baseUrl;
-
-    /** @var string|null Cache-busting query string. */
-    private $urlSuffix;
 
     /**
      * @param string $pluginPath Absolute plugin directory path
@@ -112,9 +110,8 @@ class MediaRecordingQuestion_AssetRegistry
     }
 
     /**
-     * Published URL with a cache-busting version. Yii's asset manager hashes
-     * the directory path, not file contents, so without the version browsers
-     * could keep stale assets after an update.
+     * Public URL of one file. It contains the version of all files, so
+     * browsers never mix or keep scripts of an earlier plugin version.
      *
      * @param string $relativePath
      *
@@ -123,40 +120,11 @@ class MediaRecordingQuestion_AssetRegistry
     private function assetUrl($relativePath)
     {
         if ($this->baseUrl === null) {
-            $this->baseUrl = $this->publishAssets();
-            $this->urlSuffix = '?v=' . rawurlencode($this->buildAssetVersion());
+            $assets = Yii::app()->assetManager;
+            $this->baseUrl = $assets->getBaseUrl() . '/'
+                . MediaRecordingQuestion_AssetPublisher::publish($this->pluginPath . '/assets/src', $assets->getBasePath());
         }
 
-        return $this->baseUrl . '/' . $relativePath . $this->urlSuffix;
-    }
-
-    /**
-     * Publish the source asset directory through Yii's asset manager. Debug
-     * mode force-copies so local edits are always served.
-     *
-     * @return string
-     */
-    private function publishAssets()
-    {
-        $forceCopy = defined('YII_DEBUG') && YII_DEBUG;
-
-        return Yii::app()->assetManager->publish($this->pluginPath . '/assets/src', false, -1, $forceCopy);
-    }
-
-    /**
-     * @return string
-     */
-    private function buildAssetVersion()
-    {
-        $files = array_merge(array(self::STYLESHEET, self::ADMIN_SCRIPT, self::RECORDINGS_PAGE_SCRIPT), self::FRONTEND_SCRIPTS);
-        $timestamps = array();
-        foreach ($files as $file) {
-            $mtime = @filemtime($this->pluginPath . '/assets/src/' . $file);
-            if ($mtime !== false) {
-                $timestamps[] = (string) $mtime;
-            }
-        }
-
-        return empty($timestamps) ? '1' : sha1(implode('|', $timestamps));
+        return $this->baseUrl . '/' . $relativePath;
     }
 }

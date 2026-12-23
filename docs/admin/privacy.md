@@ -120,6 +120,10 @@ retention cleanup. Deletion is irreversible unless a backup still contains the
 file. Deleting media by hand on the server also works; cleanup later removes
 the associated private state.
 
+Deleting a whole survey in LimeSurvey does not delete its recordings: delete
+them on the Recordings page first. Otherwise they stay on the server, without
+a page that shows them, until retention cleanup.
+
 Respondents can also explicitly delete their currently saved recording through
 the authenticated deletion POST. Successful deletion removes that media file
 immediately; private tombstone metadata remains until retention cleanup to make
