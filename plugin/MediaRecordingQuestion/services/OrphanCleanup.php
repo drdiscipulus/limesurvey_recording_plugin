@@ -17,7 +17,7 @@
  *   - an unfinished response that was saved with "Resume later", has an
  *     access code (token: the participant can return), or was changed within
  *     the waiting time holds it,
- *   - an archived response table of the survey (old_survey_*) holds it,
+ *   - an archived response table of the survey (ResponseArchives) holds it,
  *   - it is younger than the age limit (participants still inside), or
  *   - its question is unknown in this survey (nothing to compare with).
  */
@@ -27,8 +27,8 @@ class MediaRecordingQuestion_OrphanCleanup
     public const DEFAULT_HOURS = 48;
 
     /**
-     * Age limit in hours (MEDIA_RECORDING_ORPHAN_HOURS or the plugin setting
-     * orphanHours); 0 switches the cleanup off.
+     * Age limit in hours (MEDIA_RECORDING_ORPHAN_HOURS); 0 switches the
+     * cleanup off.
      */
     public static function configuredHours()
     {

@@ -20,13 +20,13 @@ use MediaRecordingUpload\Readiness;
  */
 class AuthGuard
 {
-    private Config $config;
-
     /**
      * Longest accepted grant (exp - iat): a leaked grant stays usable for at
      * most a day, whatever the plugin is configured to issue.
      */
     public const MAX_GRANT_LIFETIME_SECONDS = 86400;
+
+    private Config $config;
 
     public function __construct(Config $config)
     {

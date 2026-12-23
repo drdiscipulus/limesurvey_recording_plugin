@@ -30,6 +30,7 @@ require_once __DIR__ . '/services/RecordingsClient.php';
 require_once __DIR__ . '/services/ServiceHealth.php';
 require_once __DIR__ . '/services/RecordingsPage.php';
 require_once __DIR__ . '/services/RecordingsQuery.php';
+require_once __DIR__ . '/services/ResponseArchives.php';
 require_once __DIR__ . '/services/RecordingsController.php';
 require_once __DIR__ . '/services/RecorderShell.php';
 require_once __DIR__ . '/services/SizeCheck.php';

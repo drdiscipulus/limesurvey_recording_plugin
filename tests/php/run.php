@@ -18,5 +18,6 @@ require __DIR__ . '/recordings.php';
 require __DIR__ . '/recording-questions.php';
 require __DIR__ . '/storage-guard.php';
 require __DIR__ . '/retention.php';
+require __DIR__ . '/curl-transport.php';
 
 echo 'Plugin security tests passed (' . $assertions . " assertions).\n";

@@ -136,6 +136,11 @@ try {
     Invoke-Checked 'node' @('tests/integration/storage-pause.cjs')
     # Re-recorded answers: replaced takes go when the response is submitted.
     Invoke-Checked 'node' @('tests/integration/replaced-takes.cjs')
+    # Many recordings, a deactivated survey and its next activation (once per stack).
+    if (((Invoke-Fixture @('exists', '--sid=690001')) -join '').Trim() -ne '1') {
+        Invoke-Fixture @('seed', '--kind=runs') | Out-Host
+        Invoke-Checked 'node' @('tests/integration/survey-runs.cjs')
+    }
 
     $env:MRQ_API_URL = "http://127.0.0.1:$uploadPort"
     $env:MRQ_TEST_ALLOWED_ORIGIN = $base

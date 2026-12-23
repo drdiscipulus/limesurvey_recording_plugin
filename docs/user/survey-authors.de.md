@@ -281,7 +281,10 @@ Heruntergeladene Dateien heißen `<responseId>_<questionCode>.<ext>`, zum
 Beispiel `42_interview.webm`: die LimeSurvey-Antwort-ID, in der die Aufnahme
 gespeichert ist, und der Code der Aufnahmefrage. Eine Aufnahme ohne
 gespeicherte Antwort heißt `no-response_<questionCode>_<id>.<ext>`, wobei
-`<id>` der zufällige Teil ihres Verweises ist. Um Aufnahmen einer Panel- oder
+`<id>` der zufällige Teil ihres Verweises ist. Der Download funktioniert auch,
+nachdem die Umfrage deaktiviert wurde. Laden Sie die Aufnahmen aber herunter,
+bevor Sie die Umfrage erneut aktivieren: LimeSurvey zählt die Antwort-IDs dann
+wieder ab 1, und die früheren Aufnahmen heißen `no-response_...`. Um Aufnahmen einer Panel- oder
 Teilnehmenden-ID zuzuordnen, behalten Sie diese ID in der Umfrage (zum Beispiel
 über die Panel-Integration der Umfrage) und verknüpfen über die Antwort-ID im
 LimeSurvey-Export.

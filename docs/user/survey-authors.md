@@ -253,7 +253,9 @@ Downloaded files are named `<responseId>_<questionCode>.<ext>`, for example
 `42_interview.webm`: the LimeSurvey response ID that holds the recording and
 the code of the recording question. A recording without a saved answer is
 named `no-response_<questionCode>_<id>.<ext>`, where `<id>` is the random part
-of its reference. To match recordings to a panel or participant ID, keep that
+of its reference. You can also download after the survey was deactivated; do so
+before it is activated again, because LimeSurvey then counts response IDs from
+1 again and the earlier recordings are named `no-response_...`. To match recordings to a panel or participant ID, keep that
 ID in the survey (for example through the survey's panel integration) and join
 on the response ID in the LimeSurvey export.
 

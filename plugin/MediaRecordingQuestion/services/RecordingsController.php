@@ -314,36 +314,63 @@ class MediaRecordingQuestion_RecordingsController
     }
 
     /**
-     * LimeSurvey response IDs whose saved answers hold these references
-     * (queried in chunks of 500). Recordings without a saved answer have none.
+     * LimeSurvey response IDs whose saved answers hold these recordings;
+     * recordings without a saved answer have none.
+     *
+     * An active survey is read from its response table. A deactivated one
+     * (authors often stop a survey before they download) is read from its
+     * newest archive that knows any of the recordings. IDs of several tables
+     * are never mixed: every activation counts its responses from 1 again.
+     *
+     * @return array<string,int> reference => response ID
      */
     private function responseIds($surveyId, array $recordings)
     {
         $survey = Survey::model()->findByPk((int) $surveyId);
-        if ($survey === null || $survey->active !== 'Y') {
+        if ($survey === null || $recordings === array()) {
             return array();
         }
         $byQuestion = array();
         foreach ($recordings as $recording) {
             $byQuestion[(int) $recording['question_id']][] = (string) $recording['file_reference'];
         }
-        $ids = array();
-        foreach ($this->recordingColumns($surveyId, array_keys($byQuestion)) as $questionId => $field) {
-            foreach (array_chunk($byQuestion[$questionId], 500) as $chunk) {
-                try {
-                    // select() quotes the column itself; the WHERE clause is built by Yii with parameters.
-                    $rows = Yii::app()->db->createCommand()
-                        ->select(array('id', $field))
-                        ->from($survey->responsesTableName)
-                        ->where(array('in', $field, $chunk))
-                        ->queryAll();
-                } catch (Exception $exception) {
-                    // A question added after activation has no column; its
-                    // recordings are listed without a response ID.
-                    MediaRecordingQuestion_Diagnostic::warning('response ids', $exception, array('surveyId' => $surveyId, 'questionId' => $questionId));
+        $columns = $this->recordingColumns($surveyId, array_keys($byQuestion));
+        $tables = $survey->active === 'Y' ? array($survey->responsesTableName) : MediaRecordingQuestion_ResponseArchives::tables($surveyId);
+        foreach ($tables as $table) {
+            $ids = $this->responseIdsInTable($table, $columns, $byQuestion);
+            if ($ids !== array()) {
+                return $ids;
+            }
+        }
 
-                    continue 2;
-                }
+        return array();
+    }
+
+    /**
+     * @param string $table response table, or an archive with the same columns
+     * @param array<int,string> $columns recordingColumns()
+     * @param array<int,string[]> $byQuestion question ID => references (queried in chunks of 500)
+     *
+     * @return array<string,int> reference => response ID
+     */
+    private function responseIdsInTable($table, array $columns, array $byQuestion)
+    {
+        // Read afresh: LimeSurvey may cache the columns of an earlier activation.
+        $schema = Yii::app()->db->schema->getTable($table, true);
+        $ids = array();
+        foreach ($columns as $questionId => $field) {
+            if ($schema === null || !isset($schema->columns[$field])) {
+                // A question added after activation has no column; its
+                // recordings are listed without a response ID.
+                continue;
+            }
+            foreach (array_chunk($byQuestion[$questionId], 500) as $chunk) {
+                // select() quotes the column itself; the WHERE clause is built by Yii with parameters.
+                $rows = Yii::app()->db->createCommand()
+                    ->select(array('id', $field))
+                    ->from($table)
+                    ->where(array('in', $field, $chunk))
+                    ->queryAll();
                 foreach ($rows as $row) {
                     $ids[(string) $row[$field]] = (int) $row['id'];
                 }

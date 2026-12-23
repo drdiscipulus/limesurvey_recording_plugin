@@ -35,13 +35,6 @@ class MediaRecordingQuestion_UploadConfiguration
     }
 
     /**
-     * Base URL under which LimeSurvey itself reaches the upload service for
-     * the Recordings page (server to server). Defaults to the public upload
-     * endpoint without its path, which works when LimeSurvey can reach that.
-     *
-     * @return string
-     */
-    /**
      * Time zone of the times on the Recordings page (an IANA name such as
      * Europe/Berlin). The service stores UTC; an unknown name falls back to
      * UTC, and the page always names the zone it shows.
@@ -55,6 +48,13 @@ class MediaRecordingQuestion_UploadConfiguration
         return $name !== '' && in_array($name, DateTimeZone::listIdentifiers(), true) ? $name : 'UTC';
     }
 
+    /**
+     * Base URL under which LimeSurvey itself reaches the upload service for
+     * the Recordings page (server to server). Defaults to the public upload
+     * endpoint without its path, which works when LimeSurvey can reach that.
+     *
+     * @return string
+     */
     public function serviceUrl()
     {
         $configured = MediaRecordingQuestion_Environment::string(self::ENV_SERVICE_INTERNAL_URL);

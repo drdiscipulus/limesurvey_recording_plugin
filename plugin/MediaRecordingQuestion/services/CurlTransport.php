@@ -7,9 +7,10 @@
  * callable so the unit tests can replace it with a fake.
  *
  * Successful downloads (status 200 with $onChunk) are passed on chunk by
- * chunk and never held in memory; ZIP archives can be large. Error bodies
- * are buffered, but only up to MAX_ERROR_BODY_BYTES, because only their
- * error code is needed.
+ * chunk and never held in memory; ZIP archives can be large. Successful
+ * JSON answers are buffered completely: the recordings list grows with the
+ * survey. Error bodies are buffered only up to MAX_ERROR_BODY_BYTES, because
+ * only their error code is needed.
  */
 class MediaRecordingQuestion_CurlTransport
 {
@@ -67,6 +68,8 @@ class MediaRecordingQuestion_CurlTransport
                         $relayHeaders();
                     }
                     call_user_func($onChunk, $chunk);
+                } elseif ($status === 200) {
+                    $body .= $chunk;
                 } elseif (strlen($body) < self::MAX_ERROR_BODY_BYTES) {
                     $body .= substr($chunk, 0, self::MAX_ERROR_BODY_BYTES - strlen($body));
                 }

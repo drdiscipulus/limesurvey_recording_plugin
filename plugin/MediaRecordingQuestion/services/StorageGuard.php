@@ -28,8 +28,6 @@ class MediaRecordingQuestion_StorageGuard
         return MediaRecordingQuestion_ServiceHealth::storage(MediaRecordingQuestion_ServiceHealth::payload($configuration));
     }
 
-
-
     /** True while the service admits no new participants (paused or full). */
     public static function isPaused($status)
     {
