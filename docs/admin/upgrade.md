@@ -172,8 +172,8 @@ the new names.
 > 1.x theme files (other files left in those theme folders are not used). A
 > 1.x question with one of these types then records again without step 4.1
 > and step 5; its maximum duration and re-recording settings use the same
-> names as in 1.x. This has not yet been tried with a real 1.2.0 survey:
-> check each question in the survey preview.
+> names as in 1.x. The tests do not cover surveys made with 1.2.0, so check
+> each question in the survey preview.
 
 The console commands `convert` and `presets` do not exist in 1.2.0 or 2.0.0,
 so recording questions are converted by hand after the update. Until a

@@ -33,7 +33,9 @@ upload service and deployment examples share one version:
    `npm run check:version` (`scripts/check-version.js`) fails until all
    agree:
    - `VERSION`;
-   - `plugin/MediaRecordingQuestion/config.xml` (`<version>`);
+   - `plugin/MediaRecordingQuestion/config.xml` and the `config.xml` of both
+     question themes in `plugin/MediaRecordingQuestion/question-themes/`
+     (`<version>`);
    - `upload-service/openapi.yaml` (`info.version`);
    - the upload-service image tag `limesurvey-media-recording-upload:<version>`
      in `deploy/ubuntu-traefik-limesurvey/docker-compose.media-recording.yaml`,
@@ -62,8 +64,8 @@ upload service and deployment examples share one version:
    pwsh ./scripts/package-release.ps1
    ```
 
-   The script needs `git` (it packs every file tracked under
-   `plugin/MediaRecordingQuestion/`), writes
+   The script needs `git` (it packs the tracked files of the plugin, the
+   upload service, `deploy/`, `dev/demo/` and `docs/`), writes
    `dist/MediaRecordingQuestion-<version>.zip`,
    `dist/media-recording-deployment-<version>.zip` and `dist/SHA256SUMS`, and
    fails when a required file is missing or a secret or runtime file would be
@@ -100,6 +102,7 @@ also `pwsh ./scripts/test-integration.ps1 -Fresh`.
 | Oldest PHP for the plugin | `php:8.2-cli` in the "Lint and test PHP" step of `.github/workflows/ci.yml` | Raise only together with the documented minimum PHP version. |
 | LimeSurvey (production example) | `martialblog/limesurvey:<version>-apache` in `deploy/ubuntu-traefik-limesurvey/docker-compose.limesurvey-with-media-recording.yaml` | Exact tag. See [After A LimeSurvey Update](#after-a-limesurvey-update). |
 | LimeSurvey (tests and dev stacks) | `$limesurveyImage` near the top of `scripts/test-integration.ps1`; `dev/demo/docker-compose.yml` (`LIMESURVEY_IMAGE`), `dev/plugin-dev/docker-compose.yml`, `dev/recordings-demo/docker-compose.yml` | The same exact tag as the production example; move all of them together (see [After A LimeSurvey Update](#after-a-limesurvey-update)). |
+| LimeSurvey (CI) | `matrix.limesurvey` of the `integration` job in `.github/workflows/ci.yml` | The production tag and the newest release that passed. |
 | MariaDB | `mariadb:10.11` in the deployment example, the dev stacks and `scripts/test-integration.ps1` | Follow the LimeSurvey image's supported databases. |
 | busybox (volume permission init) | `busybox:1.37` in both `deploy/ubuntu-traefik-limesurvey/*.yaml` files and `dev/demo/docker-compose.yml` | Used only for `mkdir`, `chown`, `chmod`. |
 | Node packages (Playwright, ESLint) | `package.json`, `package-lock.json` | `npm outdated`, then `npm install --save-dev <package>@<version>`; after a Playwright update also `npx playwright install chromium`. |
@@ -152,8 +155,9 @@ raising the production pin:
    `scripts/test-integration.ps1` and run
    `pwsh ./scripts/test-integration.ps1 -Fresh -UsePackages`;
    `test-results/LS7-runtime.json` records the version that was tested.
-2. When it passes, move the same tag in the production example and the dev
-   stacks (table above).
+2. When it passes, put the tag into the `integration` matrix of
+   `.github/workflows/ci.yml`, so that every change is tested with it, and
+   move the same tag in the dev stacks (table above).
 3. Check by hand in a dev stack (see [dev/README.md](dev/README.md)) what the
    integration tests do not cover:
    - creating and editing a recording question in the new and the classic

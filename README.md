@@ -76,8 +76,8 @@ Two scheduled jobs belong to every installation:
 
 ## Requirements
 
-- LimeSurvey 7 (integration-tested with 7.12.1 and 7.13.0). LimeSurvey 6 is not
-  supported; the older 1.x releases are not published in this repository.
+- LimeSurvey 7 (every change is tested with 7.12.1 and 7.14.0). LimeSurvey 6 is
+  not supported; the older 1.x releases are not published in this repository.
 - PHP 8.2 or newer with the curl extension for the plugin; PHP 8.2 or newer,
   ffmpeg and ffprobe for the upload service (the Docker image uses PHP 8.5).
 - HTTPS for the survey: browsers allow recording only in a secure context.
@@ -86,27 +86,26 @@ Two scheduled jobs belong to every installation:
 
 ## Where It Runs
 
-The system was developed for and is used at our institute: a Docker stack
+We develop the system for our own institute and run it there as a Docker stack
 (LimeSurvey, upload service, Traefik) on a small virtual machine with 3 CPU
-cores, 4 GB RAM and 60 GB disk, used by about 20 to 30 survey authors with
-typically one to three recording questions per survey. The previous version
-(1.x) runs there with ongoing studies; 2.2.2 is tested in Docker against
-LimeSurvey 7.9.1 to 7.14.0, and the switch to 2.x there is still to come.
-Researchers get their recordings directly in LimeSurvey, on the Recordings
-page with their LimeSurvey permissions, without any extra tool. Details:
+cores, 4 GB RAM and 60 GB disk. About 20 to 30 survey authors use it, with
+typically one to three recording questions per survey. For sizing and load
+figures see
 [Reference Deployment](docs/admin/compatibility.md#reference-deployment).
 
 ## Known Limitations
 
-- A broad test on different devices is still pending: version 2.2.0 was tried by
-  hand on one iPhone (Safari); iPad, Mac and Chrome on Android have not been
-  tested on real devices. Run a
-  pretest with your target group's devices before every field start.
-- The installation without Docker is documented and its examples were
-  checked, but the project's own test setup is Docker; it has not yet been
-  run end to end on a real server.
-- LimeSurvey's new editor shows no help texts and saves in the background;
-  see [LimeSurvey Editors](docs/admin/compatibility.md#limesurvey-editors).
+- **Devices.** Phones, tablets and browsers handle recording differently, and
+  the tests cannot cover them all. Run a pretest with your target group's
+  devices before every field start; what has been tested is listed under
+  [Browsers](docs/admin/compatibility.md#browsers).
+- **Installation without Docker.** We run the system with Docker. The
+  [guide for servers without Docker](docs/admin/installation-manual.md) comes
+  with example files, but we do not use that setup ourselves, so try it on a
+  staging server first.
+- **New editor.** LimeSurvey's new editor shows no help texts and saves in the
+  background; see
+  [LimeSurvey Editors](docs/admin/compatibility.md#limesurvey-editors).
 
 ## Documentation
 
