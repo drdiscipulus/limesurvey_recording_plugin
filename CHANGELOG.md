@@ -5,6 +5,14 @@ semantic versioning for the plugin, upload service, and release artifacts.
 This repository starts with 2.0.0; the entries for 1.x describe releases that
 are not published here.
 
+## 2.2.2 - 2026-12-23
+
+### Fixed
+
+- The deployment ZIP of 2.2.1 lacked `upload-service/php/apache.conf`, so the
+  upload service image could not be built from it. Nothing else changed; coming
+  from 2.2.0 or older, read the notes for 2.2.1 below.
+
 ## 2.2.1 - 2026-12-23
 
 Update from 2.x soon: the first three fixes affect every survey with many

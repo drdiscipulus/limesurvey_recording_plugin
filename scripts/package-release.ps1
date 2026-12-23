@@ -127,11 +127,17 @@ function New-ComponentArchive {
     }
 }
 
-# Every tracked plugin file is a runtime file; the plugin archive must contain all of them.
+# The archives must contain every tracked file of the plugin and of the
+# deployment directories: they are needed at runtime, for building the image
+# or by the documentation.
 $pluginPrefix = "plugin/MediaRecordingQuestion/"
 $pluginRuntimeFiles = @(git -C $repoRoot ls-files -- $pluginPrefix | ForEach-Object { $_.Substring($pluginPrefix.Length) })
 if ($pluginRuntimeFiles.Count -eq 0) {
     throw "No tracked plugin files found under $pluginPrefix"
+}
+$deploymentFiles = @(git -C $repoRoot ls-files -- "upload-service/" "deploy/" "dev/demo/" "docs/")
+if ($deploymentFiles.Count -eq 0) {
+    throw "No tracked deployment files found"
 }
 
 $componentArtifacts = @(
@@ -173,7 +179,7 @@ try {
         -AllowedRelativePathPatterns @(
             '^openapi\.yaml$',
             '^examples/[^/]+\.json$',
-            '^php/(?:Dockerfile|php\.ini|\.dockerignore)$',
+            '^php/(?:Dockerfile|php\.ini|apache\.conf|\.dockerignore)$',
             '^php/(?:bin|src|tests)/.*\.php$',
             '^php/public/(?:.*\.php|\.htaccess)$',
             '^php/var/\.gitignore$'
@@ -205,7 +211,7 @@ try {
             '^(user|admin|developer)/[a-z-]+(\.de)?\.md$',
             '^developer/decisions/[a-z-]+\.md$',
             '^developer/decisions/README\.md$',
-            '^images/[a-z-]+\.png$'
+            '^images/[a-z-]+\.(?:png|svg)$'
         )
 
     foreach ($rootFile in @("VERSION", "README.md", "AGENTS.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md", "MAINTAINING.md")) {
@@ -233,7 +239,7 @@ Write-Host "Created $checksumPath"
 
 $requiredEntries = @{
     "MediaRecordingQuestion-$Version.zip" = @("LICENSE") + $pluginRuntimeFiles
-    $deploymentName = @("$deploymentRoot/upload-service/openapi.yaml", "$deploymentRoot/deploy/ubuntu-traefik-limesurvey/docker-compose.media-recording.yaml", "$deploymentRoot/LICENSE")
+    $deploymentName = @("$deploymentRoot/LICENSE") + @($deploymentFiles | ForEach-Object { "$deploymentRoot/$_" })
 }
 
 foreach ($archiveName in $requiredEntries.Keys) {

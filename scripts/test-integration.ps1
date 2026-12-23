@@ -42,7 +42,7 @@ function Ensure-Fixture([string] $Kind, [int] $SurveyId) {
 # Source directories, or the extracted release ZIPs with -UsePackages.
 function Get-Inputs {
     if (!$UsePackages) {
-        return @{ Plugin = "$repo/plugin/MediaRecordingQuestion" }
+        return @{ Plugin = "$repo/plugin/MediaRecordingQuestion"; UploadService = "$repo/upload-service/php" }
     }
     $staging = Join-Path $repo ('test-results/package-inputs/' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
@@ -50,7 +50,8 @@ function Get-Inputs {
     & (Join-Path $repo 'scripts/package-release.ps1') | Out-Host
     $version = (Get-Content -LiteralPath (Join-Path $repo 'VERSION') -Raw).Trim()
     [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $repo "dist/MediaRecordingQuestion-$version.zip"), (Join-Path $staging 'plugin'))
-    return @{ Plugin = (Join-Path $staging 'plugin') }
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $repo "dist/media-recording-deployment-$version.zip"), $staging)
+    return @{ Plugin = (Join-Path $staging 'plugin'); UploadService = (Join-Path $staging "media-recording-deployment-$version/upload-service/php") }
 }
 
 function Write-StackFile {
@@ -70,7 +71,7 @@ function Write-StackFile {
     $services = @{
         db = @{ image = 'mariadb:10.11'; environment = @{ MARIADB_ROOT_PASSWORD = 'local-test-root'; MARIADB_DATABASE = 'limesurvey'; MARIADB_USER = 'limesurvey'; MARIADB_PASSWORD = 'local-test-db' }; volumes = @('db:/var/lib/mysql'); healthcheck = @{ test = @('CMD', 'healthcheck.sh', '--connect', '--innodb_initialized'); interval = '5s'; timeout = '5s'; retries = 30 } }
         limesurvey = @{ image = $limesurveyImage; depends_on = @{ db = @{ condition = 'service_healthy' } }; environment = $environment; ports = @("127.0.0.1:${Port}:8080"); volumes = $mounts }
-        'upload-service' = @{ build = "$repo/upload-service/php"; ports = @("127.0.0.1:${uploadPort}:80"); volumes = @('recordings:/recordings', 'recording-state:/recording-state'); environment = @{ MEDIA_RECORDING_STORAGE_ROOT = '/recordings'; MEDIA_RECORDING_STATE_ROOT = '/recording-state'; MEDIA_RECORDING_ALLOWED_ORIGINS = $base; MEDIA_RECORDING_UPLOAD_SIGNING_SECRET = $secret; MEDIA_RECORDING_RETENTION_DAYS = 7; MEDIA_RECORDING_MIN_FREE_GB = '${MRQ_TEST_MIN_FREE_GB:-5}' } }
+        'upload-service' = @{ build = $inputs.UploadService; ports = @("127.0.0.1:${uploadPort}:80"); volumes = @('recordings:/recordings', 'recording-state:/recording-state'); environment = @{ MEDIA_RECORDING_STORAGE_ROOT = '/recordings'; MEDIA_RECORDING_STATE_ROOT = '/recording-state'; MEDIA_RECORDING_ALLOWED_ORIGINS = $base; MEDIA_RECORDING_UPLOAD_SIGNING_SECRET = $secret; MEDIA_RECORDING_RETENTION_DAYS = 7; MEDIA_RECORDING_MIN_FREE_GB = '${MRQ_TEST_MIN_FREE_GB:-5}' } }
     }
     $volumes = @{ db = @{}; upload = @{}; config = @{}; recordings = @{}; 'recording-state' = @{} }
     $path = Join-Path $repo "test-results/$project.compose.json"

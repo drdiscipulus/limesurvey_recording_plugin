@@ -74,8 +74,9 @@ tests that fails without its fix.
 - `-LimeSurveyImage` and `-Project` test another LimeSurvey 7 image in a
   stack of its own, for example before a new release becomes the pin:
   `pwsh ./scripts/test-integration.ps1 -Fresh -Port 8197 -Project mrq-ls713 -LimeSurveyImage martialblog/limesurvey:7.13.0-261130-apache`.
-- `-UsePackages` builds the release ZIPs and mounts their extracted contents
-  instead of the source tree, which proves the packages are complete.
+- `-UsePackages` builds the release ZIPs, mounts the plugin and builds the
+  upload service from their extracted contents instead of the source tree,
+  which proves the packages are complete.
 - The generated Compose file, `LS7-runtime.json` and further evidence are
   written to `test-results/`.
 - Stop a stack with

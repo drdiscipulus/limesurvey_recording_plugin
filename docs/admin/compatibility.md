@@ -1,6 +1,6 @@
 # Compatibility Matrix
 
-Versions for release 2.2.1. "CI" means the GitHub Actions workflow
+Versions for release 2.2.2. "CI" means the GitHub Actions workflow
 (`.github/workflows/ci.yml`) runs on every change; "integration test" means
 the run of `scripts/test-integration.ps1` against a real LimeSurvey stack
 before the release (see [Testing](../developer/testing.md#integration-tests)).
@@ -87,7 +87,7 @@ requirement:
   surveys typically have one to three recording questions. At this level the
   system works well.
 - **Versions.** The previous version (1.x) runs there in production with
-  ongoing studies. Version 2.2.1 is tested in Docker against LimeSurvey 7.9.1 to 7.14.0
+  ongoing studies. Version 2.2.2 is tested in Docker against LimeSurvey 7.9.1 to 7.14.0
   (see [Testing](../developer/testing.md#integration-tests)); the switch to
   2.x on that machine is still to come.
 - **Access to recordings.** Researchers open the recordings directly in
